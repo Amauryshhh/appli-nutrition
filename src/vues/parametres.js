@@ -1,6 +1,7 @@
 import { chargerParametres, enregistrerParametres, reinitialiserParametres } from '../db.js';
 import { lireNombre, formaterNombre, html } from './outils.js';
 import { JOURS } from '../calculs/planning.js';
+import { creerBlocSauvegarde } from './sauvegarde.js';
 
 // Chaque ligne : [chemin dans l'objet paramètres, libellé]
 const LIGNES = [
@@ -55,6 +56,7 @@ export async function afficherParametres(conteneur) {
     </div>
     <p class="note" id="statut-jours"></p>
   </section>`);
+  vue.append(creerBlocSauvegarde());
   conteneur.append(vue);
 
   const statut = vue.querySelector('#statut');

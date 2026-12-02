@@ -747,3 +747,16 @@ textarea {
 .article.coche .nom-article {
   text-decoration: line-through;
 }
+
+/* ---- Sauvegarde ---- */
+#exporter,
+#importer {
+  margin-bottom: 10px;
+}
+.confirmation-import {
+  display: grid;
+  gap: 8px;
+}
+.confirmation-import p {
+  margin: 0;
+}
