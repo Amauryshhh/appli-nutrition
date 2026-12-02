@@ -34,6 +34,14 @@ db.version(5).stores({
   ingredients: '++id, nom, categorie, codeBarres, codeCiqual',
   journal: '++id, date',
 });
+db.version(6).stores({
+  profil: 'id',
+  parametres: 'id',
+  ingredients: '++id, nom, categorie, codeBarres, codeCiqual',
+  journal: '++id, date',
+  // Recettes : { nom, typeRepas, portions, ingredients: [{ ingredientId, grammes }], etapes }
+  recettes: '++id, nom, typeRepas',
+});
 
 const ID_UNIQUE = 1;
 
@@ -124,6 +132,25 @@ export async function chargerObjectifs() {
 /** Ingrédient déjà enregistré avec ce code-barres (ou undefined). */
 export function trouverParCodeBarres(code) {
   return db.ingredients.where('codeBarres').equals(code).first();
+}
+
+// ---- Recettes ----
+
+export function listerRecettes() {
+  return db.recettes.toArray();
+}
+
+export function chargerRecette(id) {
+  return db.recettes.get(id);
+}
+
+/** Ajoute (sans id) ou remplace (avec id) une recette. Renvoie son id. */
+export function enregistrerRecette(recette) {
+  return db.recettes.put(recette);
+}
+
+export function supprimerRecette(id) {
+  return db.recettes.delete(id);
 }
 
 /** Ingrédient déjà ajouté depuis cet aliment CIQUAL (ou undefined). */
