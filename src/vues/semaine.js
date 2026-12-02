@@ -172,7 +172,7 @@ export async function afficherSemaine(conteneur) {
       return;
     }
     const recettes = await listerRecettes();
-    const r = genererSemaine({ plan, creneaux, mode, jour, ingredients, recettes, cible });
+    const r = genererSemaine({ plan, creneaux, mode, jour, ingredients, recettes, cible, budget });
     plan.plats = r.plats;
     if (r.remplis.length) plan.aValider = true;
     await enregistrerPlan(plan);
@@ -184,6 +184,9 @@ export async function afficherSemaine(conteneur) {
       morceaux.push(`Impossible de remplir : ${r.impossibles.map((j) => `${JOURS[j].toLowerCase()} soir`).join(', ')}. `
         + 'Il faut des recettes (dîner ou déjeuner) ou, dans ta base, au moins une protéine et un féculent non exclus, '
         + 'sans répéter un plat ni la protéine de la veille.');
+    }
+    if (r.depassement > 0) {
+      morceaux.push(`Même en choisissant les plats les moins chers, le budget est dépassé de ${formaterEuros(r.depassement)}.`);
     }
     dernierMessage = morceaux.join(' ') || null;
     redessiner();
@@ -329,8 +332,10 @@ async function ouvrirPlat(conteneur, semaine, creneau, retour) {
       $('#erreurs').scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    // Plat modifié à la main : son identité (« cle » du générateur) suit désormais ses ingrédients.
+    const { cle, ...sansCle } = plat;
     plan.plats[creneau.jour] = {
-      ...plat,
+      ...sansCle,
       nom: $('#nom').value.trim() || 'Plat maison',
       ingredients: aliments.map((a) => ({ ingredientId: a.ingredientId, grammes: a.grammes })),
     };

@@ -13,6 +13,7 @@ import {
   proposerPlat,
   genererSemaine,
 } from './generateur.js';
+import { coutPlat, coutSemaine } from './budget.js';
 import { indexerIngredients } from './recettes.js';
 import { creneauxDeLaSemaine } from './planning.js';
 
@@ -74,6 +75,10 @@ describe('outils', () => {
   it('clé d\'un plat : la recette, sinon ses ingrédients', () => {
     expect(cleDuPlat({ recetteId: 4, ingredients: [] })).toBe('r4');
     expect(cleDuPlat({ ingredients: [{ ingredientId: 10 }, { ingredientId: 1 }] })).toBe('i1-10');
+    // Repas assemblés : la sauce ne compte pas (même plat avec une autre sauce = doublon)
+    const avecHuile = platAssemble({ proteine: poulet, feculent: riz, legume: brocoli, sauce: huile }, cible);
+    const sansSauce = platAssemble({ proteine: poulet, feculent: riz, legume: brocoli }, cible);
+    expect(cleDuPlat(avecHuile)).toBe(cleDuPlat(sansSauce));
   });
 });
 
@@ -219,5 +224,65 @@ describe('générer la semaine', () => {
     const { plats } = genererSemaine({ plan: { plats: {} }, creneaux, ingredients: base, recettes, cible, aleatoire: suite(8) });
     const ids = Object.values(plats).map((p) => p.recetteId).filter(Boolean);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('budget', () => {
+  // Même base, avec des prix : saumon très cher, œufs bon marché
+  const saumon = ing(4, 'Saumon', 'proteine', 200, 20, 0, 13, { prixKg: 40 });
+  const oeufs = ing(5, 'Œufs', 'proteine', 140, 12.5, 0.7, 9.8, { prixKg: 5 });
+  const rizPrix = { ...riz, prixKg: 2 };
+  const patesPrix = { ...pates, prixKg: 2 };
+  const brocoliPrix = { ...brocoli, prixKg: 4 };
+  const huilePrix = { ...huile, prixKg: 9 };
+  const basePrix = [saumon, oeufs, rizPrix, patesPrix, brocoliPrix, huilePrix];
+  const indexPrix = indexerIngredients(basePrix);
+  const creneaux = creneauxDeLaSemaine('2026-12-07', [0, 2]); // lundi et mercredi : pas voisins
+  const sans = { cles: new Set(), proteines: new Set() };
+
+  it('plat trop cher pour sa part du budget : écarté', () => {
+    for (let g = 1; g < 20; g++) {
+      const plat = proposerPlat({ ingredients: basePrix, recettes: [], cible, interdits: sans, aleatoire: suite(g), budgetPlat: 6 });
+      expect(proteinePrincipale(plat, indexPrix)).toBe(5); // jamais le saumon
+      expect(coutPlat(plat, indexPrix).cout).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('semaine sous le budget quand c\'est possible', () => {
+    for (let g = 1; g < 20; g++) {
+      const r = genererSemaine({ plan: { plats: {} }, creneaux, ingredients: basePrix, recettes: [], cible, budget: 12, aleatoire: suite(g) });
+      expect(r.depassement).toBe(0);
+      expect(coutSemaine(r.plats, creneaux, indexPrix).cout).toBeLessThanOrEqual(12);
+    }
+  });
+
+  it('budget impossible : plats moins chers quand même, dépassement signalé', () => {
+    const r = genererSemaine({ plan: { plats: {} }, creneaux, ingredients: basePrix, recettes: [], cible, budget: 1, aleatoire: suite(3) });
+    expect(r.remplis).toEqual([0, 2]);
+    expect(r.depassement).toBeGreaterThan(0);
+    for (const j of [0, 2]) expect(proteinePrincipale(r.plats[j], indexPrix)).toBe(5);
+  });
+
+  it('ingrédients bon marché tirés plus souvent', () => {
+    const alea = suite(11);
+    let oeufsTires = 0;
+    for (let i = 0; i < 300; i++) {
+      const plat = proposerPlat({ ingredients: basePrix, recettes: [], cible, interdits: sans, aleatoire: alea, essais: 1 });
+      if (proteinePrincipale(plat, indexPrix) === 5) oeufsTires++;
+    }
+    expect(oeufsTires / 300).toBeGreaterThan(0.65); // coefficients 2 contre 0,5 → ≈ 80 %
+  });
+
+  it('ingrédients déjà prévus dans la semaine réutilisés plus souvent (sauf la protéine)', () => {
+    const memePrix = [oeufs, { ...riz, prixKg: 2 }, { ...pates, prixKg: 2 }, brocoliPrix];
+    const alea = suite(12);
+    let rizTire = 0;
+    for (let i = 0; i < 300; i++) {
+      const plat = proposerPlat({
+        ingredients: memePrix, recettes: [], cible, interdits: sans, aleatoire: alea, essais: 1, dejaUtilises: new Set([10]),
+      });
+      if (plat.ingredients.some((l) => l.ingredientId === 10)) rizTire++;
+    }
+    expect(rizTire / 300).toBeGreaterThan(0.55); // poids 2 contre 1 → ≈ 67 %
   });
 });

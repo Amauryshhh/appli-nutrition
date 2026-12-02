@@ -10,12 +10,15 @@
 //    - un repas assemblé protéine + féculent + légume + sauce, dont on calcule les grammes.
 // 3. Règles de variété : jamais d'exclu, pas deux fois le même plat dans la semaine,
 //    pas la même protéine principale deux jours de cuisine de suite, favoris plus souvent.
+// 4. Règles de budget : rester sous le budget de la semaine (si les prix sont renseignés),
+//    préférer les ingrédients bon marché et réutiliser ceux déjà prévus dans la semaine.
 //
 // « aleatoire » est une fonction qui renvoie un nombre dans [0, 1) : Math.random dans l'appli,
 // une suite fixe dans les tests (pour des résultats reproductibles).
 import { macrosPourQuantite } from './ingredients.js';
 import { indexerIngredients, totalRecette } from './recettes.js';
 import { PORTIONS_PAR_PLAT, ingredientsPourPlat, platRempli } from './planning.js';
+import { coutPlat, coutSemaine, coefficientPrix } from './budget.js';
 
 export const PART_NON_PLANIFIEE_DEFAUT = 0.3;
 export const REPAS_PLANIFIES_PAR_JOUR = 2;
@@ -73,9 +76,14 @@ export function proteinePrincipale(plat, index) {
   return meilleure?.ingredientId ?? null;
 }
 
-/** Identifiant d'un plat pour repérer les doublons : la recette, sinon la liste de ses ingrédients. */
+/**
+ * Identifiant d'un plat pour repérer les doublons : la recette ; pour un repas assemblé,
+ * protéine + féculent + légume (la sauce seule ne suffit pas à faire un plat différent) ;
+ * sinon la liste de ses ingrédients.
+ */
 export function cleDuPlat(plat) {
   if (plat.recetteId) return `r${plat.recetteId}`;
+  if (plat.cle) return plat.cle;
   return `i${[...new Set((plat.ingredients ?? []).map((l) => l.ingredientId))].sort((a, b) => a - b).join('-')}`;
 }
 
@@ -180,19 +188,36 @@ export function platAssemble(composants, cible) {
   ].filter(([ing]) => ing);
   return {
     nom: lignes.slice(0, 3).map(([ing]) => ing.nom).join(' + '),
+    cle: `a${composants.proteine.id}-${composants.feculent.id}-${composants.legume?.id ?? ''}`,
     ingredients: lignes.map(([ing, grammes]) => ({ ingredientId: ing.id, grammes: grammes * PORTIONS_PAR_PLAT })),
   };
 }
 
 // ---- Proposer un plat pour un créneau ----
 
+export const FACTEUR_REUTILISE = 2; // un ingrédient déjà acheté pour la semaine a 2 fois plus de chances
+
 /**
  * Propose un plat qui respecte les règles, ou null si c'est impossible.
  * interdits : { cles: Set (plats déjà dans la semaine), proteines: Set (protéines des jours voisins) }
- * On essaie plusieurs tirages et on garde le premier plat conforme à la cible ;
- * à défaut, le plus proche de la cible.
+ * budgetPlat : coût maximum de ce plat en € (null = pas de contrainte de budget)
+ * dejaUtilises : Set des ingrédients des autres plats de la semaine (à réutiliser en priorité)
+ *
+ * On fait plusieurs tirages au sort et on garde le premier plat à la fois conforme à la cible
+ * et dans le budget. À défaut, on choisit parmi les plats tirés, dans cet ordre de priorité :
+ * 1. ceux qui rentrent dans le budget (le plus proche de la cible) ;
+ * 2. sinon le moins cher (le budget sera dépassé, l'appli le signale).
  */
-export function proposerPlat({ ingredients, recettes, cible, interdits, aleatoire, essais = 30 }) {
+export function proposerPlat({
+  ingredients,
+  recettes,
+  cible,
+  interdits,
+  aleatoire,
+  budgetPlat = null,
+  dejaUtilises = new Set(),
+  essais = 40,
+}) {
   const index = indexerIngredients(ingredients);
   const permis = (plat) =>
     plat && !interdits.cles.has(cleDuPlat(plat)) && !interdits.proteines.has(proteinePrincipale(plat, index));
@@ -206,11 +231,18 @@ export function proposerPlat({ ingredients, recettes, cible, interdits, aleatoir
   const sauces = parCategorie('sauce');
   const assemblagePossible = proteines.length > 0 && feculents.length > 0;
 
-  // Une recette compte comme favorite si elle contient un ingrédient favori.
-  const poidsRecette = (r) => (r.ingredients.some((l) => index.get(l.ingredientId).favori) ? FACTEUR_FAVORI : 1);
+  // Poids d'un ingrédient au tirage : favori × bon marché × déjà utilisé dans la semaine.
+  // (La protéine n'a pas le bonus « déjà utilisé » : on veut de la variété.)
+  const poids = (ing) =>
+    poidsFavori(ing) *
+    coefficientPrix(ing, parCategorie(ing.categorie)) *
+    (ing.categorie !== 'proteine' && dejaUtilises.has(ing.id) ? FACTEUR_REUTILISE : 1);
+  // Recette : favorite si elle contient un favori ; bonus si elle partage des ingrédients avec la semaine.
+  const poidsRecette = (r) =>
+    (r.ingredients.some((l) => index.get(l.ingredientId).favori) ? FACTEUR_FAVORI : 1) *
+    (r.ingredients.some((l) => dejaUtilises.has(l.ingredientId)) ? FACTEUR_REUTILISE : 1);
 
-  let meilleur = null;
-  let meilleurEcart = Infinity;
+  const tires = [];
   for (let i = 0; i < essais; i++) {
     // Une chance sur deux pour chaque source, quand les deux sont possibles.
     const parRecette = candidatesRecettes.length > 0 && (!assemblagePossible || aleatoire() < 0.5);
@@ -220,10 +252,10 @@ export function proposerPlat({ ingredients, recettes, cible, interdits, aleatoir
     } else if (assemblagePossible) {
       plat = platAssemble(
         {
-          proteine: tirerPondere(proteines, poidsFavori, aleatoire),
-          feculent: tirerPondere(feculents, poidsFavori, aleatoire),
-          legume: tirerPondere(legumes, poidsFavori, aleatoire),
-          sauce: tirerPondere(sauces, poidsFavori, aleatoire),
+          proteine: tirerPondere(proteines, poids, aleatoire),
+          feculent: tirerPondere(feculents, poids, aleatoire),
+          legume: tirerPondere(legumes, poids, aleatoire),
+          sauce: tirerPondere(sauces, poids, aleatoire),
         },
         cible,
       );
@@ -232,14 +264,17 @@ export function proposerPlat({ ingredients, recettes, cible, interdits, aleatoir
     }
     if (!permis(plat)) continue;
     const portion = portionDuPlat(plat, index);
-    if (conforme(portion, cible)) return plat;
-    const ecart = Math.abs(portion.kcal - cible.kcal) / cible.kcal + Math.max(0, cible.proteines - portion.proteines) / cible.proteines;
-    if (ecart < meilleurEcart) {
-      meilleur = plat;
-      meilleurEcart = ecart;
-    }
+    const cout = coutPlat(plat, index).cout;
+    const dansBudget = budgetPlat === null || cout <= budgetPlat;
+    if (conforme(portion, cible) && dansBudget) return plat;
+    const ecart =
+      Math.abs(portion.kcal - cible.kcal) / cible.kcal + Math.max(0, cible.proteines - portion.proteines) / cible.proteines;
+    tires.push({ plat, cout, dansBudget, ecart });
   }
-  return meilleur;
+  if (tires.length === 0) return null;
+  const dansLeBudget = tires.filter((t) => t.dansBudget);
+  if (dansLeBudget.length) return dansLeBudget.sort((a, b) => a.ecart - b.ecart)[0].plat;
+  return tires.sort((a, b) => a.cout - b.cout || a.ecart - b.ecart)[0].plat;
 }
 
 /**
@@ -248,9 +283,23 @@ export function proposerPlat({ ingredients, recettes, cible, interdits, aleatoir
  * mode 'tout'    : tous les créneaux sauf les plats verrouillés ;
  * mode 'creneau' : un seul créneau (bouton « Proposer », jour = ce créneau) — si un plat y est
  *                  déjà, il est remplacé par un AUTRE plat (sauf s'il est verrouillé).
- * Renvoie { plats, remplis: [jours], impossibles: [jours] } sans modifier le plan reçu.
+ * budget : budget max de la semaine en € (null = pas de contrainte). Pour chaque créneau à
+ *          remplir, le budget restant (budget − plats déjà dans la semaine) est partagé
+ *          équitablement entre les créneaux qui restent à remplir.
+ * Renvoie { plats, remplis: [jours], impossibles: [jours], depassement (€, 0 si dans le budget) }
+ * sans modifier le plan reçu.
  */
-export function genererSemaine({ plan, creneaux, mode = 'vides', jour, ingredients, recettes, cible, aleatoire = Math.random }) {
+export function genererSemaine({
+  plan,
+  creneaux,
+  mode = 'vides',
+  jour,
+  ingredients,
+  recettes,
+  cible,
+  budget = null,
+  aleatoire = Math.random,
+}) {
   const index = indexerIngredients(ingredients);
   const plats = structuredClone(plan.plats ?? {});
   const aRemplir = creneaux
@@ -274,16 +323,23 @@ export function genererSemaine({ plan, creneaux, mode = 'vides', jour, ingredien
 
   const remplis = [];
   const impossibles = [];
-  for (const j of aRemplir) {
+  aRemplir.forEach((j, rang) => {
+    const autres = creneaux.filter((c) => c.jour !== j && platRempli(plats[c.jour])).map((c) => plats[c.jour]);
     const cles = new Set(remplaces);
-    for (const c of creneaux) if (c.jour !== j && platRempli(plats[c.jour])) cles.add(cleDuPlat(plats[c.jour]));
+    autres.forEach((p) => cles.add(cleDuPlat(p)));
     // Protéines des jours de cuisine voisins (la veille et le lendemain)
     const proteines = new Set();
     for (const voisin of [j - 1, j + 1]) {
       if (platRempli(plats[voisin])) proteines.add(proteinePrincipale(plats[voisin], index));
     }
     proteines.delete(null);
-    const plat = proposerPlat({ ingredients, recettes, cible, interdits: { cles, proteines }, aleatoire });
+    const dejaUtilises = new Set(autres.flatMap((p) => p.ingredients.map((l) => l.ingredientId)));
+    let budgetPlat = null;
+    if (budget !== null) {
+      const depense = autres.reduce((s, p) => s + coutPlat(p, index).cout, 0);
+      budgetPlat = Math.max(0, budget - depense) / (aRemplir.length - rang);
+    }
+    const plat = proposerPlat({ ingredients, recettes, cible, interdits: { cles, proteines }, aleatoire, budgetPlat, dejaUtilises });
     if (plat) {
       plats[j] = { ...plat, verrouille: false, genere: true, journalIds: plats[j]?.journalIds };
       if (!plats[j].journalIds) delete plats[j].journalIds;
@@ -291,6 +347,8 @@ export function genererSemaine({ plan, creneaux, mode = 'vides', jour, ingredien
     } else {
       impossibles.push(j);
     }
-  }
-  return { plats, remplis, impossibles };
+  });
+  const total = coutSemaine(plats, creneaux, index).cout;
+  const depassement = budget !== null ? Math.max(0, total - budget) : 0;
+  return { plats, remplis, impossibles, depassement };
 }
