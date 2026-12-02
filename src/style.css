@@ -603,3 +603,10 @@ textarea {
 #depuis-recette {
   margin-top: 12px;
 }
+
+/* ---- Jours de cuisine (Paramètres) : 7 boutons sur une ligne ---- */
+.jours button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+}

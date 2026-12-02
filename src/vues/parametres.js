@@ -1,5 +1,6 @@
 import { chargerParametres, enregistrerParametres, reinitialiserParametres } from '../db.js';
 import { lireNombre, formaterNombre, html } from './outils.js';
+import { JOURS } from '../calculs/planning.js';
 
 // Chaque ligne : [chemin dans l'objet paramètres, libellé]
 const LIGNES = [
@@ -44,6 +45,13 @@ export async function afficherParametres(conteneur) {
     </form>
     <button type="button" class="bouton secondaire" id="defaut">Revenir aux valeurs par défaut</button>
     <p class="note" id="statut"></p>
+
+    <h2>Jours de cuisine (le soir)</h2>
+    <p class="note">Le plat du soir sert aussi le déjeuner du lendemain.</p>
+    <div class="choix choix-multi jours" id="jours">
+      ${JOURS.map((j, i) => `<button type="button" data-jour="${i}" class="${params.joursCuisine.includes(i) ? 'actif' : ''}">${j.slice(0, 3)}.</button>`).join('')}
+    </div>
+    <p class="note" id="statut-jours"></p>
   </section>`);
   conteneur.append(vue);
 
@@ -62,6 +70,24 @@ export async function afficherParametres(conteneur) {
       statut.textContent = 'Enregistré ✓';
     }),
   );
+
+  // Jours de cuisine : chaque bouton s'active / se désactive (au moins un jour).
+  vue.querySelector('#jours').addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const jour = Number(b.dataset.jour);
+    const jours = params.joursCuisine.includes(jour)
+      ? params.joursCuisine.filter((j) => j !== jour)
+      : [...params.joursCuisine, jour].sort((a, c) => a - c);
+    if (jours.length === 0) {
+      vue.querySelector('#statut-jours').textContent = 'Garde au moins un jour de cuisine.';
+      return;
+    }
+    params.joursCuisine = jours;
+    b.classList.toggle('actif');
+    await enregistrerParametres(params);
+    vue.querySelector('#statut-jours').textContent = 'Enregistré ✓';
+  });
 
   vue.querySelector('#defaut').addEventListener('click', async () => {
     if (!confirm('Remettre tous les coefficients par défaut ?')) return;

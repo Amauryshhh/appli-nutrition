@@ -1,5 +1,7 @@
 import Dexie from 'dexie';
 import { PARAMETRES_DEFAUT, calculerObjectifs } from './calculs/objectifs.js';
+import { JOURS_CUISINE_DEFAUT, operationsValidation, platRempli } from './calculs/planning.js';
+import { indexerIngredients } from './calculs/recettes.js';
 
 // Base IndexedDB stockée sur le téléphone.
 export const db = new Dexie('nutrition');
@@ -42,6 +44,15 @@ db.version(6).stores({
   // Recettes : { nom, typeRepas, portions, ingredients: [{ ingredientId, grammes }], etapes }
   recettes: '++id, nom, typeRepas',
 });
+db.version(7).stores({
+  profil: 'id',
+  parametres: 'id',
+  ingredients: '++id, nom, categorie, codeBarres, codeCiqual',
+  journal: '++id, date',
+  recettes: '++id, nom, typeRepas',
+  // Un plan par semaine, identifié par la date de son lundi (« AAAA-MM-JJ »).
+  plans: 'semaine',
+});
 
 const ID_UNIQUE = 1;
 
@@ -67,6 +78,7 @@ export async function chargerParametres() {
     },
     proteinesParKg: enregistres.proteinesParKg ?? PARAMETRES_DEFAUT.proteinesParKg,
     lipidesParKg: enregistres.lipidesParKg ?? PARAMETRES_DEFAUT.lipidesParKg,
+    joursCuisine: enregistres.joursCuisine ?? JOURS_CUISINE_DEFAUT,
   };
 }
 
@@ -74,8 +86,11 @@ export async function enregistrerParametres(params) {
   await db.parametres.put({ ...params, id: ID_UNIQUE });
 }
 
+/** Remet les coefficients par défaut (les jours de cuisine choisis sont conservés). */
 export async function reinitialiserParametres() {
+  const enregistres = await db.parametres.get(ID_UNIQUE);
   await db.parametres.delete(ID_UNIQUE);
+  if (enregistres?.joursCuisine) await db.parametres.put({ id: ID_UNIQUE, joursCuisine: enregistres.joursCuisine });
 }
 
 // ---- Ingrédients ----
@@ -151,6 +166,57 @@ export function enregistrerRecette(recette) {
 
 export function supprimerRecette(id) {
   return db.recettes.delete(id);
+}
+
+// ---- Plans de la semaine ----
+
+/** Plan de la semaine qui commence ce lundi (un plan vide s'il n'existe pas encore). */
+export async function chargerPlan(semaine) {
+  return (await db.plans.get(semaine)) ?? { semaine, plats: {}, aValider: false };
+}
+
+export function enregistrerPlan(plan) {
+  return db.plans.put(plan);
+}
+
+/**
+ * « Valider la semaine » : applique au journal les opérations calculées par
+ * operationsValidation (créer / mettre à jour / supprimer les repas prévus),
+ * puis enregistre dans le plan les numéros des entrées du journal.
+ * Tout se fait dans une transaction : en cas d'erreur, rien n'est modifié à moitié.
+ * Renvoie le bilan { creer, maj, supprimer, garder }.
+ */
+export function validerSemaine(plan, creneaux, ingredients) {
+  return db.transaction('rw', db.journal, db.plans, async () => {
+    const ids = Object.values(plan.plats)
+      .flatMap((p) => p.journalIds ?? [])
+      .filter((id) => id !== undefined && id !== null);
+    const existantes = (await db.journal.bulkGet(ids)).filter(Boolean);
+    const journal = new Map(existantes.map((e) => [e.id, e]));
+    const ops = operationsValidation(plan, creneaux, journal, indexerIngredients(ingredients));
+
+    const bilan = { creer: 0, maj: 0, supprimer: 0, garder: 0 };
+    for (const op of ops) {
+      bilan[op.action]++;
+      const plat = plan.plats[op.jour];
+      plat.journalIds ??= [null, null];
+      if (op.action === 'creer' || op.action === 'maj') {
+        plat.journalIds[op.k] = await db.journal.put(op.entree);
+      } else if (op.action === 'supprimer') {
+        await db.journal.delete(op.id);
+        plat.journalIds[op.k] = null;
+      }
+    }
+    // Un plat retiré dont il ne reste aucun repas n'a plus de raison d'exister.
+    for (const [jour, plat] of Object.entries(plan.plats)) {
+      if (!platRempli(plat) && !(plat.journalIds ?? []).some((id) => id !== null && id !== undefined)) {
+        delete plan.plats[jour];
+      }
+    }
+    plan.aValider = false;
+    await db.plans.put(plan);
+    return bilan;
+  });
 }
 
 /** Ingrédient déjà ajouté depuis cet aliment CIQUAL (ou undefined). */
