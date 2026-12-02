@@ -4,6 +4,7 @@ import { afficherProfil } from './vues/profil.js';
 import { afficherParametres } from './vues/parametres.js';
 import { afficherIngredients } from './vues/ingredients.js';
 import { afficherJour } from './vues/jour.js';
+import { afficherSemaine } from './vues/semaine.js';
 import { quitterVue } from './vues/outils.js';
 
 // Service worker (fourni par vite-plugin-pwa) : mode hors ligne + mises à jour automatiques.
@@ -11,6 +12,7 @@ if ('serviceWorker' in navigator) registerSW({ immediate: true });
 
 const vues = {
   jour: afficherJour,
+  semaine: afficherSemaine,
   ingredients: afficherIngredients,
   profil: afficherProfil,
   parametres: afficherParametres,
