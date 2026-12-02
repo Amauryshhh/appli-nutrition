@@ -17,6 +17,7 @@ import {
 import { nettoyerCodeBarres } from '../calculs/openfoodfacts.js';
 import { lireNombre, formaterNombre, echapper, html } from './outils.js';
 import { ouvrirScan } from './scan.js';
+import { basculeIngredientsRecettes, brancherBascule } from './recettes.js';
 
 const FILTRES = [['tous', 'Tous'], ['favoris', '★ Favoris'], ...CATEGORIES, ['exclus', 'Exclus']];
 
@@ -39,6 +40,7 @@ export async function afficherIngredients(conteneur) {
   const tous = await listerIngredients();
 
   const vue = html(`<section class="page-avec-boutons">
+    ${basculeIngredientsRecettes('ingredients')}
     <h1>Ingrédients</h1>
     <input type="search" class="recherche" placeholder="Rechercher…" value="${echapper(etat.recherche)}" />
     <div class="pastilles">
@@ -56,6 +58,7 @@ export async function afficherIngredients(conteneur) {
     </div>
   </section>`);
   conteneur.append(vue);
+  brancherBascule(vue, conteneur);
 
   const ul = vue.querySelector('#mes-ingredients');
   const blocCiqual = vue.querySelector('#bloc-ciqual');

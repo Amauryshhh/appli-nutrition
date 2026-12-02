@@ -6,19 +6,15 @@ import {
   repasDuJour,
   chargerObjectifs,
 } from '../db.js';
-import { filtrerIngredients, macrosPourQuantite } from '../calculs/ingredients.js';
 import {
   TYPES_REPAS,
-  alimentDepuisIngredient,
   totalRepas,
   totalJour,
   resteAManger,
   validerRepas,
 } from '../calculs/journal.js';
 import { lireNombre, formaterNombre, echapper, html, formaterReste, formaterTotal } from './outils.js';
-
-const GRAMMES_PAR_DEFAUT = 100;
-const NB_RESULTATS = 8; // résultats de recherche affichés au maximum
+import { creerEditeurAliments } from './editeur-aliments.js';
 
 /**
  * Écran de composition d'un repas.
@@ -60,11 +56,7 @@ export async function ouvrirComposition(conteneur, options, retour) {
       Saisie rapide (sans ingrédients)
     </label>
 
-    <div id="mode-ingredients">
-      <ul class="lignes-repas" id="lignes"></ul>
-      <input type="search" class="recherche" id="recherche" placeholder="Ajouter un ingrédient…" />
-      <ul class="liste resultats" id="resultats"></ul>
-    </div>
+    <div id="mode-ingredients"></div>
 
     <div id="mode-rapide" class="formulaire">
       <label for="r-nom">Description</label>
@@ -89,9 +81,6 @@ export async function ouvrirComposition(conteneur, options, retour) {
   conteneur.append(vue);
 
   const $ = (s) => vue.querySelector(s);
-  const ulLignes = $('#lignes');
-  const ulResultats = $('#resultats');
-  const champRecherche = $('#recherche');
 
   // ---- Repas tel qu'il serait enregistré maintenant ----
   function repasCourant() {
@@ -116,76 +105,11 @@ export async function ouvrirComposition(conteneur, options, retour) {
     } else {
       $('#bloc-reste').hidden = true; // pas de profil = pas d'objectifs
     }
-    // kcal de chaque ligne
-    ulLignes.querySelectorAll('li').forEach((li, i) => {
-      const a = repas.aliments[i];
-      li.querySelector('.kcal-ligne').textContent =
-        `${Math.round(macrosPourQuantite(a.valeurs, a.grammes ?? 0).kcal)} kcal`;
-    });
   }
 
-  // ---- Lignes d'ingrédients du repas ----
-  function dessinerLignes() {
-    ulLignes.innerHTML = repas.aliments
-      .map(
-        (a, i) => `<li data-index="${i}">
-          <span class="nom">${echapper(a.nom)}</span>
-          <input type="text" inputmode="decimal" class="grammes" value="${formaterNombre(a.grammes)}" aria-label="Grammes" />
-          <span class="unite">g</span>
-          <span class="kcal-ligne"></span>
-          <button type="button" class="retirer" aria-label="Retirer">✕</button>
-        </li>`,
-      )
-      .join('');
-    majTotaux();
-  }
-
-  ulLignes.addEventListener('input', (e) => {
-    if (!e.target.classList.contains('grammes')) return;
-    const i = Number(e.target.closest('li').dataset.index);
-    repas.aliments[i].grammes = lireNombre(e.target.value);
-    majTotaux();
-  });
-  ulLignes.addEventListener('click', (e) => {
-    if (!e.target.closest('.retirer')) return;
-    repas.aliments.splice(Number(e.target.closest('li').dataset.index), 1);
-    dessinerLignes();
-  });
-
-  // ---- Recherche d'ingrédients à ajouter ----
-  function dessinerResultats() {
-    const texte = champRecherche.value.trim();
-    if (!texte) {
-      ulResultats.innerHTML = ingredients.length
-        ? ''
-        : '<li class="vide">Ta base est vide : ajoute d\'abord des ingrédients dans l\'onglet Ingrédients.</li>';
-      return;
-    }
-    const trouves = filtrerIngredients(ingredients, { recherche: texte }).slice(0, NB_RESULTATS);
-    ulResultats.innerHTML = trouves.length
-      ? trouves
-          .map((ing) => `<li data-id="${ing.id}">
-            <div class="infos"><strong>${echapper(ing.nom)}</strong>
-            <span>${formaterNombre(ing.kcal)} kcal / 100 g</span></div>
-            <span class="plus">+</span></li>`)
-          .join('')
-      : '<li class="vide">Aucun ingrédient trouvé.</li>';
-  }
-  champRecherche.addEventListener('input', dessinerResultats);
-
-  ulResultats.addEventListener('click', (e) => {
-    const li = e.target.closest('li[data-id]');
-    if (!li) return;
-    const ing = ingredients.find((x) => x.id === Number(li.dataset.id));
-    repas.aliments.push(alimentDepuisIngredient(ing, GRAMMES_PAR_DEFAUT));
-    champRecherche.value = '';
-    dessinerResultats();
-    dessinerLignes();
-    // Sélectionne les grammes de la nouvelle ligne : on tape directement la quantité.
-    const champ = ulLignes.querySelector('li:last-child .grammes');
-    champ.focus();
-    champ.select();
-  });
+  // ---- Lignes d'ingrédients du repas (éditeur partagé avec les recettes) ----
+  const editeur = creerEditeurAliments({ ingredients, aliments: repas.aliments, surChangement: majTotaux });
+  $('#mode-ingredients').append(editeur.element);
 
   // ---- Saisie rapide ----
   $('#r-nom').addEventListener('input', (e) => (saisieRapide.nom = e.target.value));
@@ -239,7 +163,5 @@ export async function ouvrirComposition(conteneur, options, retour) {
 
   $('.retour').addEventListener('click', retour);
 
-  dessinerLignes();
-  dessinerResultats();
   majMode();
 }

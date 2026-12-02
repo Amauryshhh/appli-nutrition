@@ -99,7 +99,8 @@ h2 {
 }
 /* 16px minimum : sinon Safari zoome sur le champ quand on le touche */
 input,
-select {
+select,
+textarea {
   font: inherit;
   font-size: 1.1rem;
   width: 100%;
@@ -111,7 +112,8 @@ select {
   color: var(--texte);
 }
 input:focus,
-select:focus {
+select:focus,
+textarea:focus {
   outline: 2px solid var(--vert);
   border-color: var(--vert);
 }
@@ -583,4 +585,17 @@ select:focus {
 }
 .info .bouton {
   margin-top: 12px;
+}
+
+/* ---- Recettes ---- */
+textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+/* Bascule Ingrédients | Recettes en haut des listes */
+.bascule {
+  margin-top: 16px;
+}
+.bascule + h1 {
+  margin-top: 16px;
 }
