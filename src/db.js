@@ -3,6 +3,7 @@ import { PARAMETRES_DEFAUT, calculerObjectifs } from './calculs/objectifs.js';
 import { JOURS_CUISINE_DEFAUT, operationsValidation, platRempli } from './calculs/planning.js';
 import { indexerIngredients } from './calculs/recettes.js';
 import { PART_NON_PLANIFIEE_DEFAUT } from './calculs/generateur.js';
+import { TABLES, construireSauvegarde } from './calculs/sauvegarde.js';
 
 // Base IndexedDB stockée sur le téléphone.
 export const db = new Dexie('nutrition');
@@ -253,4 +254,31 @@ export function enregistrerCoches(semaine, coches) {
 /** Ingrédient déjà ajouté depuis cet aliment CIQUAL (ou undefined). */
 export function trouverParCodeCiqual(code) {
   return db.ingredients.where('codeCiqual').equals(code).first();
+}
+
+// ---- Sauvegarde (export / import) ----
+
+/** Toutes les tables, lues d'un coup : { profil: [...], ingredients: [...], ... }. */
+export async function exporterTout() {
+  const noms = Object.keys(TABLES);
+  const contenus = await Promise.all(noms.map((nom) => db.table(nom).toArray()));
+  return construireSauvegarde(Object.fromEntries(noms.map((nom, i) => [nom, contenus[i]])), db.verno);
+}
+
+/** Version de la base (pour vérifier qu'une sauvegarde n'est pas trop récente). */
+export const versionBase = () => db.verno;
+
+/**
+ * Remplace TOUTES les données par celles d'une sauvegarde (déjà vérifiée).
+ * Une seule transaction : si une écriture échoue, Dexie annule tout et
+ * les données d'avant restent intactes.
+ */
+export function importerTout(donnees) {
+  const tables = Object.keys(TABLES).map((nom) => db.table(nom));
+  return db.transaction('rw', tables, async () => {
+    for (const table of tables) {
+      await table.clear();
+      await table.bulkPut(donnees[table.name] ?? []);
+    }
+  });
 }
