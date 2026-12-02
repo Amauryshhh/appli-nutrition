@@ -134,6 +134,11 @@ export function enregistrerRepas(repas) {
   return db.journal.put(repas);
 }
 
+/** Change le statut d'un repas : 'prevu' | 'valide' | 'saute'. */
+export function changerStatut(id, statut) {
+  return db.journal.update(id, { statut });
+}
+
 export function supprimerRepas(id) {
   return db.journal.delete(id);
 }

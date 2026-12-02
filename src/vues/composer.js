@@ -49,7 +49,8 @@ export async function ouvrirComposition(conteneur, options, retour) {
 
   const vue = html(`<section>
     <button type="button" class="retour">← Retour</button>
-    <h1>${nouveau ? 'Nouveau repas' : 'Modifier le repas'}</h1>
+    <h1>${nouveau ? 'Nouveau repas' : repas.statut === 'prevu' ? 'Repas prévu' : 'Modifier le repas'}</h1>
+    ${repas.statut === 'prevu' ? '<p class="note">Ajuste les quantités si besoin, puis valide : il comptera alors dans ta journée.</p>' : ''}
 
     <div class="choix choix-multi deux-colonnes" id="types">
       ${TYPES_REPAS.map(([v, l]) => `<button type="button" data-valeur="${v}" class="${v === repas.typeRepas ? 'actif' : ''}">${l}</button>`).join('')}
@@ -82,7 +83,8 @@ export async function ouvrirComposition(conteneur, options, retour) {
     </div>
 
     <ul class="erreurs" id="erreurs" hidden></ul>
-    <button type="button" class="bouton principal" id="enregistrer">Enregistrer</button>
+    <button type="button" class="bouton principal" id="enregistrer">${repas.statut === 'prevu' ? '✓ Valider ce repas' : 'Enregistrer'}</button>
+    ${repas.statut === 'prevu' ? '<button type="button" class="bouton" id="enregistrer-prevu">Enregistrer sans valider</button>' : ''}
     ${nouveau ? '' : '<button type="button" class="bouton danger" id="supprimer">Supprimer ce repas</button>'}
   </section>`);
   conteneur.append(vue);
@@ -180,8 +182,9 @@ export async function ouvrirComposition(conteneur, options, retour) {
   });
 
   // ---- Enregistrer / supprimer ----
-  $('#enregistrer').addEventListener('click', async () => {
-    const r = repasCourant();
+  // Repas prévu : « Valider ce repas » le passe en validé ; « Enregistrer sans valider » le laisse prévu.
+  async function enregistrer(statut) {
+    const r = { ...repasCourant(), statut };
     if (r.saisieRapide) {
       r.saisieRapide.nom = r.saisieRapide.nom.trim() || 'Saisie rapide';
       for (const k of Object.keys(r.saisieRapide)) if (r.saisieRapide[k] === undefined) delete r.saisieRapide[k];
@@ -195,7 +198,10 @@ export async function ouvrirComposition(conteneur, options, retour) {
     }
     await enregistrerRepas(r);
     retour();
-  });
+  }
+  const prevu = repas.statut === 'prevu';
+  $('#enregistrer').addEventListener('click', () => enregistrer(prevu ? 'valide' : repas.statut));
+  $('#enregistrer-prevu')?.addEventListener('click', () => enregistrer('prevu'));
 
   $('#supprimer')?.addEventListener('click', async () => {
     if (!confirm('Supprimer ce repas ?')) return;

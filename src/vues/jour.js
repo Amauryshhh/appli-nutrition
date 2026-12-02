@@ -1,4 +1,4 @@
-import { repasDuJour, chargerObjectifs } from '../db.js';
+import { repasDuJour, chargerObjectifs, changerStatut } from '../db.js';
 import {
   TYPES_REPAS,
   totalRepas,
@@ -81,8 +81,16 @@ export async function afficherJour(conteneur) {
         </div>
         <ul class="liste repas">
           ${duType.map((r) => `<li data-id="${r.id}" class="${r.statut !== 'valide' ? 'non-valide' : ''}">
-            <div class="infos"><strong>${echapper(description(r))}</strong>
-              ${STATUTS[r.statut] ? `<span class="badge">${STATUTS[r.statut]}</span>` : ''}</div>
+            <div class="infos">
+              <strong>${echapper(r.nom || description(r))}</strong>
+              ${r.nom ? `<span>${echapper(description(r))}</span>` : ''}
+              ${STATUTS[r.statut] ? `<span class="badge">${STATUTS[r.statut]}</span>` : ''}
+              ${r.statut === 'prevu' ? `<div class="actions-repas">
+                <button type="button" data-statut="valide">✓ Valider</button>
+                <button type="button" data-statut="saute">Sauté</button></div>` : ''}
+              ${r.statut === 'saute' ? `<div class="actions-repas">
+                <button type="button" data-statut="prevu">Annuler « sauté »</button></div>` : ''}
+            </div>
             <span class="kcal-repas">${Math.round(totalRepas(r).kcal)} kcal</span>
           </li>`).join('')}
         </ul>
@@ -116,8 +124,21 @@ export async function afficherJour(conteneur) {
     ),
   );
 
-  // Modifier un repas existant
+  // Toucher un repas : le modifier. Toucher un bouton Valider / Sauté : changer son statut.
   vue.querySelectorAll('.repas li[data-id]').forEach((li) =>
-    li.addEventListener('click', () => ouvrirComposition(conteneur, { id: Number(li.dataset.id) }, redessiner)),
+    li.addEventListener('click', async (e) => {
+      const id = Number(li.dataset.id);
+      const bouton = e.target.closest('button[data-statut]');
+      if (bouton) {
+        await changerStatut(id, bouton.dataset.statut);
+        // On garde la position dans la page : on redessine sans remonter en haut.
+        const y = window.scrollY;
+        conteneur.innerHTML = '';
+        await afficherJour(conteneur);
+        window.scrollTo(0, y);
+        return;
+      }
+      ouvrirComposition(conteneur, { id }, redessiner);
+    }),
   );
 }

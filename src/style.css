@@ -534,7 +534,9 @@ textarea:focus {
   padding: 0 10px;
   font-weight: 600;
 }
-.non-valide {
+/* Repas prévu ou sauté : texte grisé (il ne compte pas), mais boutons bien visibles */
+.non-valide .infos > :not(.actions-repas),
+.non-valide .kcal-repas {
   opacity: 0.6;
 }
 .badge {
@@ -659,4 +661,27 @@ textarea {
 .actions-plat .cadenas.actif {
   background: var(--vert-clair);
   border-color: var(--vert);
+}
+
+/* Boutons Valider / Sauté sous un repas prévu */
+.actions-repas {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.actions-repas button {
+  flex: 1;
+  font: inherit;
+  font-size: 0.95rem;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--bordure);
+  background: var(--carte);
+  color: var(--texte);
+}
+.actions-repas button[data-statut="valide"] {
+  background: var(--vert);
+  border-color: var(--vert);
+  color: #fff;
+  font-weight: 600;
 }
