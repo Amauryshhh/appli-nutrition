@@ -51,6 +51,7 @@ describe('cible d\'un repas planifié', () => {
     expect(conforme({ kcal: 900, proteines: 55 }, cible)).toBe(true);
     expect(conforme({ kcal: 950, proteines: 60 }, cible)).toBe(false); // trop de kcal
     expect(conforme({ kcal: 875, proteines: 40 }, cible)).toBe(false); // pas assez de protéines
+    expect(conforme({ kcal: 875, proteines: 90 }, cible)).toBe(false); // beaucoup trop de protéines
   });
 });
 
@@ -105,10 +106,20 @@ describe('repas assemblé', () => {
     expect(conforme(portion, cible)).toBe(true);
     // 2 portions : légume 2 × 150 g
     expect(plat.ingredients.find((l) => l.ingredientId === 20).grammes).toBe(300);
-    // Grosse cible (875 kcal) : riz au maximum (350 g), la sauce complète (entre 10 et 30 g par portion)
+    // Sauce : entre 1 et 2 doses (10 à 20 g par portion)
     const sauce = plat.ingredients.find((l) => l.ingredientId === 30).grammes / 2;
-    expect(sauce).toBeGreaterThan(10);
-    expect(sauce).toBeLessThanOrEqual(30);
+    expect(sauce).toBeGreaterThanOrEqual(10);
+    expect(sauce).toBeLessThanOrEqual(20);
+  });
+  it('très grosse cible : féculent au maximum, protéines gardées, sauce puis protéine complètent', () => {
+    const grosse = cibleParRepas({ kcal: 3200, proteines: 150 }); // 1120 kcal, 52,5 g de protéines par repas
+    const plat = platAssemble({ proteine: poulet, feculent: riz, legume: brocoli, sauce: huile }, grosse);
+    const portion = portionDuPlat(plat, index);
+    expect(plat.ingredients.find((l) => l.ingredientId === 10).grammes / 2).toBe(400);
+    expect(portion.proteines).toBeGreaterThanOrEqual(grosse.proteines * 0.9);
+    expect(Math.abs(portion.kcal - grosse.kcal) / grosse.kcal).toBeLessThanOrEqual(0.05);
+    // (Avec un poulet très maigre, les protéines dépassent 150 % : le générateur préférera
+    // alors une autre combinaison, plus équilibrée, s'il en trouve une.)
   });
   it('petite cible : dose de sauce de base', () => {
     const petite = cibleParRepas({ kcal: 1800, proteines: 120 });
@@ -119,7 +130,7 @@ describe('repas assemblé', () => {
   it('quantités bornées si la cible est irréaliste', () => {
     const g = grammesAssemblage({ proteine: poulet, feculent: riz }, { kcal: 3000, proteines: 300 });
     expect(g.proteine).toBe(300);
-    expect(g.feculent).toBe(350);
+    expect(g.feculent).toBe(400);
   });
 });
 

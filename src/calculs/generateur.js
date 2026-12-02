@@ -25,7 +25,7 @@ export const FACTEUR_FAVORI = 3; // un favori a 3 fois plus de chances d'être t
 // Grammes PAR PORTION dans un repas assemblé
 export const GRAMMES_LEGUME = 150;
 export const GRAMMES_SAUCE = 10;
-export const BORNES = { proteine: [60, 300], feculent: [30, 350] };
+export const BORNES = { proteine: [60, 300], feculent: [30, 400] };
 
 /** Cible (kcal, protéines) d'UN repas planifié. */
 export function cibleParRepas(objectifs, partNonPlanifiee = PART_NON_PLANIFIEE_DEFAUT) {
@@ -33,9 +33,16 @@ export function cibleParRepas(objectifs, partNonPlanifiee = PART_NON_PLANIFIEE_D
   return { kcal: objectifs.kcal * part, proteines: objectifs.proteines * part };
 }
 
-/** Le plat respecte-t-il la cible ? kcal à ± 5 % et au moins 90 % des protéines. */
+/**
+ * Le plat respecte-t-il la cible ? kcal à ± 5 %, et protéines entre 90 % et 150 % de la cible
+ * (au-delà, le plat serait déséquilibré : 300 g de thon pour combler des kcal, par exemple).
+ */
 export function conforme(portion, cible) {
-  return Math.abs(portion.kcal - cible.kcal) <= cible.kcal * TOLERANCE_KCAL && portion.proteines >= cible.proteines * 0.9;
+  return (
+    Math.abs(portion.kcal - cible.kcal) <= cible.kcal * TOLERANCE_KCAL &&
+    portion.proteines >= cible.proteines * 0.9 &&
+    portion.proteines <= cible.proteines * 1.5
+  );
 }
 
 // ---- Outils ----
@@ -119,8 +126,9 @@ export function platDepuisRecette(recette, index, cible) {
  * On résout ce système 2 × 2 (formules de Cramer). Si la solution n'est pas réaliste
  * (négative, énorme…), on borne gP puis on recalcule gF avec les kcal seules :
  * les kcal restent dans la cible, et on garde le plus de protéines possible.
- * Si le féculent atteint sa limite et qu'il manque encore des kcal (grosse cible),
- * on augmente la sauce (jusqu'à 3 fois sa dose de base).
+ * Si le féculent atteint sa limite (grosse cible), on recalcule la protéine pour garder
+ * les protéines de la cible (prioritaires), puis on complète les kcal qui manquent :
+ * d'abord avec la sauce (jusqu'à 2 fois sa dose), ensuite avec un peu plus de protéine.
  */
 export function grammesAssemblage({ proteine, feculent, legume, sauce }, cible) {
   const fixe = { kcal: 0, proteines: 0 };
@@ -141,15 +149,23 @@ export function grammesAssemblage({ proteine, feculent, legume, sauce }, cible) 
   else gP = pP > 0 ? P / pP : BORNES.proteine[0];
   if (!Number.isFinite(gP)) gP = BORNES.proteine[0];
   gP = borner(gP, BORNES.proteine);
-  let gF = kF > 0 ? (K - kP * gP) / kF : BORNES.feculent[0];
-  gF = borner(gF, BORNES.feculent);
+  const gFIdeal = kF > 0 ? (K - kP * gP) / kF : BORNES.feculent[0];
+  let gF = borner(gFIdeal, BORNES.feculent);
+  // Féculent limité : la protéine compense ce qu'il n'apporte plus en protéines.
+  if (gF !== gFIdeal && pP > 0) gP = borner((P - pF * gF) / pP, BORNES.proteine);
   gP = arrondir5(gP);
   gF = arrondir5(gF);
 
+  // kcal encore manquantes : sauce d'abord (+1 dose au plus), puis protéine (dans sa limite).
+  let manque = K - kP * gP - kF * gF;
   let gS = sauce ? GRAMMES_SAUCE : 0;
-  const manque = K - kP * gP - kF * gF;
   const kS = (sauce?.kcal ?? 0) / 100;
-  if (sauce && manque > 0 && kS > 0) gS = Math.round(GRAMMES_SAUCE + Math.min(manque / kS, 2 * GRAMMES_SAUCE));
+  if (sauce && manque > 0 && kS > 0) {
+    const ajout = Math.round(Math.min(manque / kS, GRAMMES_SAUCE));
+    gS += ajout;
+    manque -= ajout * kS;
+  }
+  if (manque > 0 && kP > 0) gP = Math.min(BORNES.proteine[1], arrondir5(gP + manque / kP));
   return { proteine: gP, feculent: gF, sauce: gS };
 }
 
