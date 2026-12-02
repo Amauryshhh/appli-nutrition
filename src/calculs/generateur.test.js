@@ -1,0 +1,212 @@
+import { describe, it, expect } from 'vitest';
+import {
+  cibleParRepas,
+  conforme,
+  tirerPondere,
+  proteinePrincipale,
+  cleDuPlat,
+  portionDuPlat,
+  recetteUtilisable,
+  platDepuisRecette,
+  grammesAssemblage,
+  platAssemble,
+  proposerPlat,
+  genererSemaine,
+} from './generateur.js';
+import { indexerIngredients } from './recettes.js';
+import { creneauxDeLaSemaine } from './planning.js';
+
+/** Suite « aléatoire » reproductible (générateur congruentiel simple). */
+function suite(graine = 1) {
+  let x = graine;
+  return () => {
+    x = (x * 16807) % 2147483647;
+    return (x - 1) / 2147483646;
+  };
+}
+
+const ing = (id, nom, categorie, kcal, proteines, glucides, lipides, extra = {}) => ({
+  id, nom, categorie, kcal, proteines, glucides, lipides, favori: false, exclu: false, ...extra,
+});
+const poulet = ing(1, 'Poulet', 'proteine', 120, 23, 0, 2.5);
+const boeuf = ing(2, 'Bœuf haché 5 %', 'proteine', 130, 21, 0, 5);
+const thon = ing(3, 'Thon', 'proteine', 115, 26, 0, 1);
+const riz = ing(10, 'Riz cuit', 'feculent', 130, 2.5, 28, 0.3);
+const pates = ing(11, 'Pâtes cuites', 'feculent', 150, 5, 30, 1);
+const brocoli = ing(20, 'Brocoli', 'legume', 30, 3, 4, 0.4);
+const huile = ing(30, 'Huile d\'olive', 'sauce', 900, 0, 0, 100);
+const base = [poulet, boeuf, thon, riz, pates, brocoli, huile];
+const index = indexerIngredients(base);
+
+// Objectifs : 2500 kcal, 160 g de protéines → cible par repas = 35 %
+const cible = cibleParRepas({ kcal: 2500, proteines: 160 });
+
+describe('cible d\'un repas planifié', () => {
+  it('30 % pour les repas non planifiés, le reste partagé entre dîner et déjeuner', () => {
+    expect(cible.kcal).toBeCloseTo(875);
+    expect(cible.proteines).toBeCloseTo(56);
+    expect(cibleParRepas({ kcal: 2000, proteines: 100 }, 0.2).kcal).toBeCloseTo(800);
+  });
+  it('conforme : kcal à ± 5 % et au moins 90 % des protéines', () => {
+    expect(conforme({ kcal: 900, proteines: 55 }, cible)).toBe(true);
+    expect(conforme({ kcal: 950, proteines: 60 }, cible)).toBe(false); // trop de kcal
+    expect(conforme({ kcal: 875, proteines: 40 }, cible)).toBe(false); // pas assez de protéines
+  });
+});
+
+describe('outils', () => {
+  it('tirage pondéré : un favori sort plus souvent', () => {
+    const alea = suite(42);
+    let favori = 0;
+    for (let i = 0; i < 4000; i++) {
+      if (tirerPondere(['a', 'b'], (x) => (x === 'a' ? 3 : 1), alea) === 'a') favori++;
+    }
+    expect(favori / 4000).toBeGreaterThan(0.7); // attendu ≈ 75 %
+    expect(favori / 4000).toBeLessThan(0.8);
+    expect(tirerPondere([], () => 1, alea)).toBeNull();
+  });
+  it('protéine principale = la protéine la plus lourde', () => {
+    const plat = { ingredients: [{ ingredientId: 10, grammes: 400 }, { ingredientId: 2, grammes: 100 }, { ingredientId: 1, grammes: 250 }] };
+    expect(proteinePrincipale(plat, index)).toBe(1);
+    expect(proteinePrincipale({ ingredients: [{ ingredientId: 10, grammes: 100 }] }, index)).toBeNull();
+  });
+  it('clé d\'un plat : la recette, sinon ses ingrédients', () => {
+    expect(cleDuPlat({ recetteId: 4, ingredients: [] })).toBe('r4');
+    expect(cleDuPlat({ ingredients: [{ ingredientId: 10 }, { ingredientId: 1 }] })).toBe('i1-10');
+  });
+});
+
+describe('plat depuis une recette', () => {
+  const recette = {
+    id: 7, nom: 'Poulet riz', typeRepas: 'diner', portions: 4,
+    ingredients: [{ ingredientId: 1, grammes: 600 }, { ingredientId: 10, grammes: 800 }],
+  };
+  it('quantités multipliées pour atteindre les kcal de la cible', () => {
+    const plat = platDepuisRecette(recette, index, cible);
+    expect(plat.recetteId).toBe(7);
+    const portion = portionDuPlat(plat, index);
+    expect(Math.abs(portion.kcal - cible.kcal) / cible.kcal).toBeLessThan(0.01);
+    // Les proportions de la recette sont gardées (600 / 800)
+    expect(plat.ingredients[0].grammes / plat.ingredients[1].grammes).toBeCloseTo(0.75, 2);
+  });
+  it('recette inutilisable : exclu, ingrédient supprimé, petit-déjeuner', () => {
+    expect(recetteUtilisable(recette, index)).toBe(true);
+    expect(recetteUtilisable(recette, indexerIngredients([{ ...poulet, exclu: true }, riz]))).toBe(false);
+    expect(recetteUtilisable(recette, indexerIngredients([riz]))).toBe(false);
+    expect(recetteUtilisable({ ...recette, typeRepas: 'petit_dej' }, index)).toBe(false);
+  });
+});
+
+describe('repas assemblé', () => {
+  it('protéines et kcal atteintes (système 2 × 2)', () => {
+    const plat = platAssemble({ proteine: poulet, feculent: riz, legume: brocoli, sauce: huile }, cible);
+    expect(plat.nom).toBe('Poulet + Riz cuit + Brocoli');
+    const portion = portionDuPlat(plat, index);
+    expect(conforme(portion, cible)).toBe(true);
+    // 2 portions : légume 2 × 150 g
+    expect(plat.ingredients.find((l) => l.ingredientId === 20).grammes).toBe(300);
+    // Grosse cible (875 kcal) : riz au maximum (350 g), la sauce complète (entre 10 et 30 g par portion)
+    const sauce = plat.ingredients.find((l) => l.ingredientId === 30).grammes / 2;
+    expect(sauce).toBeGreaterThan(10);
+    expect(sauce).toBeLessThanOrEqual(30);
+  });
+  it('petite cible : dose de sauce de base', () => {
+    const petite = cibleParRepas({ kcal: 1800, proteines: 120 });
+    const g = grammesAssemblage({ proteine: poulet, feculent: riz, legume: brocoli, sauce: huile }, petite);
+    expect(g.sauce).toBe(10);
+    expect(conforme(portionDuPlat(platAssemble({ proteine: poulet, feculent: riz, legume: brocoli, sauce: huile }, petite), index), petite)).toBe(true);
+  });
+  it('quantités bornées si la cible est irréaliste', () => {
+    const g = grammesAssemblage({ proteine: poulet, feculent: riz }, { kcal: 3000, proteines: 300 });
+    expect(g.proteine).toBe(300);
+    expect(g.feculent).toBe(350);
+  });
+});
+
+describe('proposer un plat', () => {
+  const sans = { cles: new Set(), proteines: new Set() };
+  it('jamais d\'exclu', () => {
+    const avecExclus = base.map((i) => (i.id === 1 || i.id === 2 ? { ...i, exclu: true } : i));
+    for (let g = 1; g < 30; g++) {
+      const plat = proposerPlat({ ingredients: avecExclus, recettes: [], cible, interdits: sans, aleatoire: suite(g) });
+      expect(proteinePrincipale(plat, index)).toBe(3);
+    }
+  });
+  it('protéine interdite (jour voisin) évitée', () => {
+    for (let g = 1; g < 30; g++) {
+      const plat = proposerPlat({
+        ingredients: base, recettes: [], cible, interdits: { cles: new Set(), proteines: new Set([1, 2]) }, aleatoire: suite(g),
+      });
+      expect(proteinePrincipale(plat, index)).toBe(3);
+    }
+  });
+  it('base insuffisante : null', () => {
+    expect(proposerPlat({ ingredients: [poulet, brocoli], recettes: [], cible, interdits: sans, aleatoire: suite() })).toBeNull();
+  });
+});
+
+describe('générer la semaine', () => {
+  const creneaux = creneauxDeLaSemaine('2026-12-07');
+
+  it('4 plats, tous différents, jamais la même protéine deux jours de suite', () => {
+    for (let g = 1; g < 20; g++) {
+      const { plats, remplis, impossibles } = genererSemaine({
+        plan: { plats: {} }, creneaux, ingredients: base, recettes: [], cible, aleatoire: suite(g),
+      });
+      expect(remplis).toEqual([0, 1, 2, 3]);
+      expect(impossibles).toEqual([]);
+      const cles = remplis.map((j) => cleDuPlat(plats[j]));
+      expect(new Set(cles).size).toBe(4);
+      for (let j = 0; j < 3; j++) {
+        expect(proteinePrincipale(plats[j], index)).not.toBe(proteinePrincipale(plats[j + 1], index));
+      }
+    }
+  });
+
+  const monChoix = { nom: 'Mon plat', ingredients: [{ ingredientId: 2, grammes: 300 }, { ingredientId: 11, grammes: 400 }] };
+
+  it('« Générer » ne remplit que les créneaux vides', () => {
+    const { plats, remplis } = genererSemaine({
+      plan: { plats: { 1: monChoix } }, creneaux, ingredients: base, recettes: [], cible, aleatoire: suite(3),
+    });
+    expect(remplis).toEqual([0, 2, 3]);
+    expect(plats[1]).toEqual(monChoix);
+    // Voisins de mon plat au bœuf : pas de bœuf lundi ni mercredi
+    expect(proteinePrincipale(plats[0], index)).not.toBe(2);
+    expect(proteinePrincipale(plats[2], index)).not.toBe(2);
+  });
+
+  it('« Tout régénérer » garde les plats verrouillés et le lien vers le journal', () => {
+    const plan = {
+      plats: {
+        0: { ...monChoix, verrouille: true },
+        1: { ...monChoix, nom: 'Autre', journalIds: [5, 6] },
+      },
+    };
+    const { plats, remplis } = genererSemaine({ plan, creneaux, mode: 'tout', ingredients: base, recettes: [], cible, aleatoire: suite(4) });
+    expect(remplis).toEqual([1, 2, 3]);
+    expect(plats[0]).toEqual(plan.plats[0]);
+    expect(plats[1].journalIds).toEqual([5, 6]);
+    expect(plats[1].genere).toBe(true);
+    expect(plan.plats[1].nom).toBe('Autre'); // le plan reçu n'est pas modifié
+  });
+
+  it('« Proposer » sur un créneau donne un autre plat, mais ne touche pas à un plat verrouillé', () => {
+    const plan = { plats: { 2: monChoix } };
+    const r = genererSemaine({ plan, creneaux, mode: 'creneau', jour: 2, ingredients: base, recettes: [], cible, aleatoire: suite(5) });
+    expect(r.remplis).toEqual([2]);
+    expect(cleDuPlat(r.plats[2])).not.toBe(cleDuPlat(monChoix));
+    const verrouille = { plats: { 2: { ...monChoix, verrouille: true } } };
+    expect(genererSemaine({ plan: verrouille, creneaux, mode: 'creneau', jour: 2, ingredients: base, recettes: [], cible }).remplis).toEqual([]);
+  });
+
+  it('recettes utilisées quand il y en a, sans doublon', () => {
+    const recettes = [
+      { id: 1, nom: 'A', typeRepas: 'diner', portions: 2, ingredients: [{ ingredientId: 1, grammes: 300 }, { ingredientId: 10, grammes: 300 }] },
+      { id: 2, nom: 'B', typeRepas: 'dejeuner', portions: 2, ingredients: [{ ingredientId: 3, grammes: 300 }, { ingredientId: 11, grammes: 300 }] },
+    ];
+    const { plats } = genererSemaine({ plan: { plats: {} }, creneaux, ingredients: base, recettes, cible, aleatoire: suite(8) });
+    const ids = Object.values(plats).map((p) => p.recetteId).filter(Boolean);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
