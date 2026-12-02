@@ -17,6 +17,8 @@ const LIGNES = [
   { titre: 'Macros (g par kg de poids)' },
   [['proteinesParKg'], 'Protéines'],
   [['lipidesParKg'], 'Lipides'],
+  { titre: 'Menus de la semaine' },
+  [['pourcentNonPlanifie'], 'Part des kcal pour petit-déj + collations (%)', 95],
 ];
 
 const lire = (obj, chemin) => chemin.reduce((o, c) => o[c], obj);
@@ -61,7 +63,8 @@ export async function afficherParametres(conteneur) {
     input.addEventListener('input', async () => {
       const n = lireNombre(input.value);
       // On n'enregistre que des valeurs positives : un champ vide ne casse pas les calculs.
-      if (n === undefined || n <= 0) {
+      const max = LIGNES[input.dataset.index][2]; // limite haute éventuelle (ex. un pourcentage)
+      if (n === undefined || n <= 0 || (max && n > max)) {
         statut.textContent = 'Valeur invalide, non enregistrée';
         return;
       }

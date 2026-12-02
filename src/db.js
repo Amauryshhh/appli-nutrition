@@ -2,6 +2,7 @@ import Dexie from 'dexie';
 import { PARAMETRES_DEFAUT, calculerObjectifs } from './calculs/objectifs.js';
 import { JOURS_CUISINE_DEFAUT, operationsValidation, platRempli } from './calculs/planning.js';
 import { indexerIngredients } from './calculs/recettes.js';
+import { PART_NON_PLANIFIEE_DEFAUT } from './calculs/generateur.js';
 
 // Base IndexedDB stockée sur le téléphone.
 export const db = new Dexie('nutrition');
@@ -79,6 +80,8 @@ export async function chargerParametres() {
     proteinesParKg: enregistres.proteinesParKg ?? PARAMETRES_DEFAUT.proteinesParKg,
     lipidesParKg: enregistres.lipidesParKg ?? PARAMETRES_DEFAUT.lipidesParKg,
     joursCuisine: enregistres.joursCuisine ?? JOURS_CUISINE_DEFAUT,
+    // Part des kcal du jour laissée aux repas non planifiés (petit-déj, collations), en %.
+    pourcentNonPlanifie: enregistres.pourcentNonPlanifie ?? PART_NON_PLANIFIEE_DEFAUT * 100,
   };
 }
 
