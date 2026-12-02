@@ -4,6 +4,7 @@ import {
   chargerParametres,
   listerIngredients,
   listerRecettes,
+  validerSemaine,
 } from '../db.js';
 import {
   JOURS,
@@ -115,7 +116,40 @@ export async function afficherSemaine(conteneur) {
       redessiner();
     });
   });
+
+  // ---- Valider la semaine : les repas deviennent « prévus » dans le suivi du jour ----
+  const blocValidation = vue.querySelector('#validation');
+  const auMoinsUnPlat = creneaux.some((c) => platRempli(plan.plats[c.jour]));
+  const dejaEnvoyee = Object.values(plan.plats).some((p) => p.journalIds?.some((id) => id !== null && id !== undefined));
+  if (auMoinsUnPlat || plan.aValider) {
+    let etat;
+    if (plan.aValider) etat = dejaEnvoyee ? 'Modifications pas encore envoyées dans le suivi.' : 'Semaine pas encore validée.';
+    else etat = '✓ Semaine validée : les repas sont dans le suivi du jour, en « prévu ».';
+    blocValidation.append(html(`<div>
+      <button type="button" class="bouton principal" id="valider">Valider la semaine</button>
+      <p class="note" id="etat-validation">${etat}</p>
+    </div>`));
+    blocValidation.querySelector('#valider').addEventListener('click', async () => {
+      // Le bilan est gardé dans une variable du module pour l'afficher après le redessin.
+      dernierBilan = await validerSemaine(plan, creneaux, ingredients);
+      redessiner();
+    });
+  }
+  if (dernierBilan) {
+    const b = dernierBilan;
+    const morceaux = [
+      b.creer && `${b.creer} repas ajouté${b.creer > 1 ? 's' : ''}`,
+      b.maj && `${b.maj} mis à jour`,
+      b.supprimer && `${b.supprimer} retiré${b.supprimer > 1 ? 's' : ''}`,
+      b.garder && `${b.garder} déjà mangé${b.garder > 1 ? 's' : ''} ou sauté${b.garder > 1 ? 's' : ''} (inchangé${b.garder > 1 ? 's' : ''})`,
+    ].filter(Boolean);
+    blocValidation.prepend(html(`<p class="info">${morceaux.join(' · ') || 'Rien à changer.'}</p>`));
+    dernierBilan = null;
+  }
 }
+
+// Bilan de la dernière validation, affiché une fois au redessin suivant.
+let dernierBilan = null;
 
 // ======================= Édition d'un plat =======================
 
