@@ -5,7 +5,9 @@ import {
   listerIngredients,
   listerRecettes,
   validerSemaine,
+  chargerObjectifs,
 } from '../db.js';
+import { cibleParRepas, genererSemaine } from '../calculs/generateur.js';
 import {
   JOURS,
   PORTIONS_PAR_PLAT,
@@ -21,6 +23,8 @@ import { creerEditeurAliments } from './editeur-aliments.js';
 
 // Semaine affichée (gardée quand on revient de l'édition d'un plat).
 let semaineAffichee = null;
+// Message à afficher une fois après un redessin (résultat d'une génération).
+let dernierMessage = null;
 
 const formatCourt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' });
 const formatSemaine = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
@@ -36,9 +40,17 @@ function sousTitre(creneau) {
 export async function afficherSemaine(conteneur) {
   semaineAffichee ??= semaineCourante();
   const semaine = semaineAffichee;
-  const [plan, params, ingredients] = await Promise.all([chargerPlan(semaine), chargerParametres(), listerIngredients()]);
+  const [plan, params, ingredients, objectifs] = await Promise.all([
+    chargerPlan(semaine),
+    chargerParametres(),
+    listerIngredients(),
+    chargerObjectifs(),
+  ]);
   const creneaux = creneauxDeLaSemaine(semaine, params.joursCuisine);
   const index = indexerIngredients(ingredients);
+  const cible = objectifs ? cibleParRepas(objectifs, params.pourcentNonPlanifie / 100) : null;
+  const vides = creneaux.filter((c) => !platRempli(plan.plats[c.jour]));
+  const remplacables = creneaux.filter((c) => platRempli(plan.plats[c.jour]) && !plan.plats[c.jour].verrouille);
 
   const vue = html(`<section>
     <div class="entete-jour">
@@ -47,14 +59,24 @@ export async function afficherSemaine(conteneur) {
       <button type="button" class="fleche" data-decalage="7" aria-label="Semaine suivante">›</button>
     </div>
     ${semaine === semaineCourante() ? '' : '<button type="button" class="lien-aujourdhui">Revenir à cette semaine</button>'}
-    <p class="note">Chaque plat cuisiné fait ${PORTIONS_PAR_PLAT} portions : le dîner et le déjeuner du lendemain.</p>
+    <p class="note">Chaque plat cuisiné fait ${PORTIONS_PAR_PLAT} portions : le dîner et le déjeuner du lendemain.
+      ${cible ? `Cible par repas : ≈ ${Math.round(cible.kcal)} kcal · ${Math.round(cible.proteines)} g prot.` : ''}</p>
+
+    <div class="generation">
+      ${vides.length ? '<button type="button" class="bouton principal" id="generer">✨ Générer ma semaine</button>' : ''}
+      ${remplacables.length ? '<button type="button" class="bouton" id="regenerer">Tout régénérer (sauf 🔒)</button>' : ''}
+    </div>
+    <div id="message-generation"></div>
 
     ${creneaux.map((c) => {
       const plat = plan.plats[c.jour];
       const entete = `<div class="titre-plat"><h2>${JOURS[c.jour]} soir</h2><span>${sousTitre(c)}</span></div>`;
       if (!platRempli(plat)) {
         return `<div class="carte plat" data-jour="${c.jour}">${entete}
-          <button type="button" class="bouton choisir">+ Choisir un plat</button></div>`;
+          <div class="actions-plat">
+            <button type="button" class="choisir">+ Choisir</button>
+            <button type="button" class="proposer">✨ Proposer</button>
+          </div></div>`;
       }
       const repas = parPortion(totalRecette(plat, index).total, PORTIONS_PAR_PLAT);
       return `<div class="carte plat" data-jour="${c.jour}">${entete}
@@ -62,6 +84,7 @@ export async function afficherSemaine(conteneur) {
         <span class="detail-plat">1 repas : ${Math.round(repas.kcal)} kcal · ${Math.round(repas.proteines)} g prot.</span>
         <div class="actions-plat">
           <button type="button" class="modifier">Modifier</button>
+          ${plat.verrouille ? '' : '<button type="button" class="proposer">Autre</button>'}
           <button type="button" class="cadenas ${plat.verrouille ? 'actif' : ''}" aria-label="Verrouiller">${plat.verrouille ? '🔒' : '🔓'}</button>
           <button type="button" class="retirer-plat">Retirer</button>
         </div>
@@ -95,7 +118,9 @@ export async function afficherSemaine(conteneur) {
     carte.querySelector('.choisir')?.addEventListener('click', ouvrir);
     carte.querySelector('.modifier')?.addEventListener('click', ouvrir);
 
-    // Cadenas : le générateur (étape suivante) ne touchera pas à un plat verrouillé.
+    carte.querySelector('.proposer')?.addEventListener('click', () => generer('creneau', jour));
+
+    // Cadenas : le générateur ne touche pas à un plat verrouillé.
     carte.querySelector('.cadenas')?.addEventListener('click', async () => {
       plan.plats[jour].verrouille = !plan.plats[jour].verrouille;
       await enregistrerPlan(plan);
@@ -116,6 +141,40 @@ export async function afficherSemaine(conteneur) {
       redessiner();
     });
   });
+
+  // ---- Génération automatique ----
+  // mode 'vides' (Générer ma semaine), 'tout' (Tout régénérer) ou 'creneau' (Proposer sur une carte)
+  async function generer(mode, jour) {
+    if (!cible) {
+      dernierMessage = "Remplis d'abord ton profil (onglet Profil) : le générateur a besoin de tes objectifs.";
+      redessiner();
+      return;
+    }
+    const recettes = await listerRecettes();
+    const r = genererSemaine({ plan, creneaux, mode, jour, ingredients, recettes, cible });
+    plan.plats = r.plats;
+    if (r.remplis.length) plan.aValider = true;
+    await enregistrerPlan(plan);
+    const morceaux = [];
+    if (r.remplis.length && mode !== 'creneau') {
+      morceaux.push(`${r.remplis.length} plat${r.remplis.length > 1 ? 's' : ''} proposé${r.remplis.length > 1 ? 's' : ''}. Modifie, verrouille 🔒 ou relance, puis valide la semaine.`);
+    }
+    if (r.impossibles.length) {
+      morceaux.push(`Impossible de remplir : ${r.impossibles.map((j) => `${JOURS[j].toLowerCase()} soir`).join(', ')}. `
+        + 'Il faut des recettes (dîner ou déjeuner) ou, dans ta base, au moins une protéine et un féculent non exclus, '
+        + 'sans répéter un plat ni la protéine de la veille.');
+    }
+    dernierMessage = morceaux.join(' ') || null;
+    redessiner();
+  }
+  vue.querySelector('#generer')?.addEventListener('click', () => generer('vides'));
+  vue.querySelector('#regenerer')?.addEventListener('click', () => {
+    if (confirm(`Remplacer ${remplacables.length} plat${remplacables.length > 1 ? 's' : ''} non verrouillé${remplacables.length > 1 ? 's' : ''} ?`)) generer('tout');
+  });
+  if (dernierMessage) {
+    vue.querySelector('#message-generation').append(html(`<p class="info">${echapper(dernierMessage)}</p>`));
+    dernierMessage = null;
+  }
 
   // ---- Valider la semaine : les repas deviennent « prévus » dans le suivi du jour ----
   const blocValidation = vue.querySelector('#validation');

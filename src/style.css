@@ -685,3 +685,11 @@ textarea {
   color: #fff;
   font-weight: 600;
 }
+
+/* Boutons du générateur (onglet Semaine) */
+.generation .bouton {
+  margin-top: 8px;
+}
+.generation {
+  margin-bottom: 16px;
+}
