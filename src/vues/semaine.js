@@ -6,7 +6,9 @@ import {
   listerRecettes,
   validerSemaine,
   chargerObjectifs,
+  chargerProfil,
 } from '../db.js';
+import { coutPlat, coutSemaine, coutLignes, formaterEuros } from '../calculs/budget.js';
 import { cibleParRepas, genererSemaine } from '../calculs/generateur.js';
 import {
   JOURS,
@@ -40,17 +42,34 @@ function sousTitre(creneau) {
 export async function afficherSemaine(conteneur) {
   semaineAffichee ??= semaineCourante();
   const semaine = semaineAffichee;
-  const [plan, params, ingredients, objectifs] = await Promise.all([
+  const [plan, params, ingredients, objectifs, profil] = await Promise.all([
     chargerPlan(semaine),
     chargerParametres(),
     listerIngredients(),
     chargerObjectifs(),
+    chargerProfil(),
   ]);
+  const budget = profil.budgetSemaine > 0 ? profil.budgetSemaine : null;
   const creneaux = creneauxDeLaSemaine(semaine, params.joursCuisine);
   const index = indexerIngredients(ingredients);
   const cible = objectifs ? cibleParRepas(objectifs, params.pourcentNonPlanifie / 100) : null;
   const vides = creneaux.filter((c) => !platRempli(plan.plats[c.jour]));
   const remplacables = creneaux.filter((c) => platRempli(plan.plats[c.jour]) && !plan.plats[c.jour].verrouille);
+
+  // Coût estimé de la semaine (prix au kg des ingrédients), comparé au budget du profil.
+  const cout = coutSemaine(plan.plats, creneaux, index);
+  const auMoinsUnPlatRempli = creneaux.length > vides.length;
+  let ligneCout = '';
+  if (auMoinsUnPlatRempli) {
+    const depasse = budget && cout.cout > budget;
+    const n = cout.sansPrix.length;
+    ligneCout = `<div class="carte cout ${depasse ? 'cout-depasse' : ''}">
+      <strong>Coût estimé : ${formaterEuros(cout.cout)}</strong>${budget ? ` / ${formaterEuros(budget)} de budget` : ''}
+      ${depasse ? `<br><span class="depasse">Budget dépassé de ${formaterEuros(cout.cout - budget)}</span>` : ''}
+      ${n ? `<br><small>${n} ingrédient${n > 1 ? 's' : ''} sans prix au kg : coût sous-estimé.</small>` : ''}
+      ${budget ? '' : '<br><small>Indique un budget dans le Profil pour le comparer.</small>'}
+    </div>`;
+  }
 
   const vue = html(`<section>
     <div class="entete-jour">
@@ -67,6 +86,7 @@ export async function afficherSemaine(conteneur) {
       ${remplacables.length ? '<button type="button" class="bouton" id="regenerer">Tout régénérer (sauf 🔒)</button>' : ''}
     </div>
     <div id="message-generation"></div>
+    ${ligneCout}
 
     ${creneaux.map((c) => {
       const plat = plan.plats[c.jour];
@@ -81,7 +101,8 @@ export async function afficherSemaine(conteneur) {
       const repas = parPortion(totalRecette(plat, index).total, PORTIONS_PAR_PLAT);
       return `<div class="carte plat" data-jour="${c.jour}">${entete}
         <strong class="nom-plat">${echapper(plat.nom)}</strong>
-        <span class="detail-plat">1 repas : ${Math.round(repas.kcal)} kcal · ${Math.round(repas.proteines)} g prot.</span>
+        <span class="detail-plat">1 repas : ${Math.round(repas.kcal)} kcal · ${Math.round(repas.proteines)} g prot.
+          · ≈ ${formaterEuros(coutPlat(plat, index).cout)} le plat${coutPlat(plat, index).sansPrix.length ? ' (prix incomplets)' : ''}</span>
         <div class="actions-plat">
           <button type="button" class="modifier">Modifier</button>
           ${plat.verrouille ? '' : '<button type="button" class="proposer">Autre</button>'}
@@ -249,6 +270,7 @@ async function ouvrirPlat(conteneur, semaine, creneau, retour) {
     <div class="carte totaux">
       <div><strong>Plat entier :</strong> <span id="total"></span></div>
       <div><strong>Par repas :</strong> <span id="repas"></span></div>
+      <div><strong>Coût du plat :</strong> <span id="cout"></span></div>
     </div>
 
     <ul class="erreurs" id="erreurs" hidden></ul>
@@ -261,6 +283,8 @@ async function ouvrirPlat(conteneur, semaine, creneau, retour) {
     const total = totalRepas({ aliments });
     $('#total').textContent = formaterTotal(total);
     $('#repas').textContent = formaterTotal(parPortion(total, PORTIONS_PAR_PLAT));
+    const c = coutLignes(aliments, index);
+    $('#cout').textContent = `≈ ${formaterEuros(c.cout)}${c.sansPrix.length ? ` (${c.sansPrix.length} sans prix)` : ''}`;
   }
   const editeur = creerEditeurAliments({ ingredients, aliments, surChangement: majTotaux });
   $('#lignes').append(editeur.element);

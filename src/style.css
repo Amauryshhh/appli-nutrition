@@ -693,3 +693,14 @@ textarea {
 .generation {
   margin-bottom: 16px;
 }
+
+/* Coût estimé de la semaine */
+.cout {
+  line-height: 1.5;
+}
+.cout small {
+  color: var(--gris);
+}
+.cout-depasse {
+  border: 2px solid #c62828;
+}
