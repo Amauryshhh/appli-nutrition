@@ -54,6 +54,17 @@ db.version(7).stores({
   // Un plan par semaine, identifié par la date de son lundi (« AAAA-MM-JJ »).
   plans: 'semaine',
 });
+db.version(8).stores({
+  profil: 'id',
+  parametres: 'id',
+  ingredients: '++id, nom, categorie, codeBarres, codeCiqual',
+  journal: '++id, date',
+  recettes: '++id, nom, typeRepas',
+  plans: 'semaine',
+  // Liste de courses : { semaine (le lundi), coches: [ingredientId, ...] }.
+  // Seules les cases cochées sont stockées : les quantités sont recalculées depuis le plan.
+  courses: 'semaine',
+});
 
 const ID_UNIQUE = 1;
 
@@ -225,6 +236,18 @@ export function validerSemaine(plan, creneaux, ingredients) {
     await db.plans.put(plan);
     return bilan;
   });
+}
+
+// ---- Liste de courses ----
+
+/** Ingrédients cochés de la liste de courses de cette semaine (un Set d'ids). */
+export async function chargerCoches(semaine) {
+  const courses = await db.courses.get(semaine);
+  return new Set(courses?.coches ?? []);
+}
+
+export function enregistrerCoches(semaine, coches) {
+  return db.courses.put({ semaine, coches: [...coches] });
 }
 
 /** Ingrédient déjà ajouté depuis cet aliment CIQUAL (ou undefined). */
