@@ -599,3 +599,7 @@ textarea {
 .bascule + h1 {
   margin-top: 16px;
 }
+/* Bouton « Depuis une recette » sous la recherche d'ingrédients */
+#depuis-recette {
+  margin-top: 12px;
+}

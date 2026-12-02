@@ -5,7 +5,9 @@ import {
   supprimerRepas,
   repasDuJour,
   chargerObjectifs,
+  listerRecettes,
 } from '../db.js';
+import { indexerIngredients, totalRecette, parPortion, alimentsPourPortions, trierRecettes } from '../calculs/recettes.js';
 import {
   TYPES_REPAS,
   totalRepas,
@@ -28,11 +30,13 @@ export async function ouvrirComposition(conteneur, options, retour) {
     : await chargerRepas(options.id);
   repas.aliments ??= [];
 
-  const [ingredients, objectifs, repasJour] = await Promise.all([
+  const [ingredients, objectifs, repasJour, recettes] = await Promise.all([
     listerIngredients(),
     chargerObjectifs(),
     repasDuJour(repas.date),
+    listerRecettes(),
   ]);
+  const index = indexerIngredients(ingredients);
   // Ce qui a déjà été mangé ce jour-là, SANS le repas en cours de modification.
   const dejaMange = totalJour(repasJour.filter((r) => r.id !== repas.id));
 
@@ -56,7 +60,10 @@ export async function ouvrirComposition(conteneur, options, retour) {
       Saisie rapide (sans ingrédients)
     </label>
 
-    <div id="mode-ingredients"></div>
+    <div id="mode-ingredients">
+      <button type="button" class="bouton" id="depuis-recette">📖 Depuis une recette</button>
+      <ul class="liste resultats" id="liste-recettes" hidden></ul>
+    </div>
 
     <div id="mode-rapide" class="formulaire">
       <label for="r-nom">Description</label>
@@ -109,7 +116,42 @@ export async function ouvrirComposition(conteneur, options, retour) {
 
   // ---- Lignes d'ingrédients du repas (éditeur partagé avec les recettes) ----
   const editeur = creerEditeurAliments({ ingredients, aliments: repas.aliments, surChangement: majTotaux });
-  $('#mode-ingredients').append(editeur.element);
+  $('#mode-ingredients').prepend(editeur.element);
+
+  // ---- Depuis une recette : ajoute les ingrédients d'UNE portion, modifiables ensuite ----
+  const ulRecettes = $('#liste-recettes');
+  function dessinerRecettes() {
+    if (recettes.length === 0) {
+      ulRecettes.innerHTML = '<li class="vide">Aucune recette : crée-en dans Ingrédients → Recettes.</li>';
+      return;
+    }
+    // Les recettes du type de repas choisi d'abord (ex. Dîner), puis les autres.
+    const triees = trierRecettes(recettes).sort(
+      (a, b) => (a.typeRepas === repas.typeRepas ? 0 : 1) - (b.typeRepas === repas.typeRepas ? 0 : 1),
+    );
+    ulRecettes.innerHTML = triees
+      .map((r) => {
+        const portion = parPortion(totalRecette(r, index).total, r.portions);
+        return `<li data-id="${r.id}">
+          <div class="infos"><strong>${echapper(r.nom)}</strong>
+          <span>1 portion : ${Math.round(portion.kcal)} kcal · ${Math.round(portion.proteines)} g prot.</span></div>
+          <span class="plus">+</span></li>`;
+      })
+      .join('');
+  }
+  $('#depuis-recette').addEventListener('click', () => {
+    ulRecettes.hidden = !ulRecettes.hidden;
+    if (!ulRecettes.hidden) dessinerRecettes();
+  });
+  ulRecettes.addEventListener('click', (e) => {
+    const li = e.target.closest('li[data-id]');
+    if (!li) return;
+    const recette = recettes.find((r) => r.id === Number(li.dataset.id));
+    repas.aliments.push(...alimentsPourPortions(recette, index, 1));
+    ulRecettes.hidden = true;
+    editeur.redessiner();
+    majTotaux();
+  });
 
   // ---- Saisie rapide ----
   $('#r-nom').addEventListener('input', (e) => (saisieRapide.nom = e.target.value));
