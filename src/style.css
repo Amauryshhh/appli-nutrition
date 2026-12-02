@@ -704,3 +704,46 @@ textarea {
 .cout-depasse {
   border: 2px solid #c62828;
 }
+
+/* ---- Liste de courses ---- */
+#courses {
+  margin-top: 16px;
+}
+.courses {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+/* toute la ligne est cliquable : grosse cible pour le pouce */
+.article {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--carte);
+  border-radius: 14px;
+  padding: 10px 16px;
+  min-height: 56px;
+  cursor: pointer;
+}
+.article input {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  accent-color: var(--vert);
+}
+.nom-article {
+  flex: 1;
+  font-weight: 600;
+}
+.qte-article {
+  color: var(--gris);
+  white-space: nowrap;
+}
+.article.coche {
+  opacity: 0.55;
+}
+.article.coche .nom-article {
+  text-decoration: line-through;
+}

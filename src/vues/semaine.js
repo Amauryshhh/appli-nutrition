@@ -22,6 +22,7 @@ import { indexerIngredients, trierRecettes, totalRecette, parPortion } from '../
 import { alimentDepuisIngredient, totalRepas, validerRepas, decalerJour, versDate } from '../calculs/journal.js';
 import { echapper, html, formaterTotal } from './outils.js';
 import { creerEditeurAliments } from './editeur-aliments.js';
+import { afficherCourses } from './courses.js';
 
 // Semaine affichée (gardée quand on revient de l'édition d'un plat).
 let semaineAffichee = null;
@@ -112,6 +113,7 @@ export async function afficherSemaine(conteneur) {
       </div>`;
     }).join('')}
     <div id="validation"></div>
+    ${auMoinsUnPlatRempli ? '<button type="button" class="bouton" id="courses">🛒 Liste de courses</button>' : ''}
   </section>`);
   conteneur.append(vue);
 
@@ -127,6 +129,11 @@ export async function afficherSemaine(conteneur) {
       redessiner();
     }),
   );
+  vue.querySelector('#courses')?.addEventListener('click', () => {
+    conteneur.innerHTML = '';
+    window.scrollTo(0, 0);
+    afficherCourses(conteneur, semaine, redessiner);
+  });
   vue.querySelector('.lien-aujourdhui')?.addEventListener('click', () => {
     semaineAffichee = semaineCourante();
     redessiner();
