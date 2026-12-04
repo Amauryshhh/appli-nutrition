@@ -1,4 +1,5 @@
-import { chargerProfil, enregistrerProfil, chargerParametres } from '../db.js';
+import { chargerProfil, enregistrerProfil, chargerParametres, listerPesees, enregistrerPesee } from '../db.js';
+import { dateLocale, versDate } from '../calculs/journal.js';
 import { calculerObjectifs } from '../calculs/objectifs.js';
 import { lireNombre, formaterNombre, html } from './outils.js';
 
@@ -29,11 +30,25 @@ function choix(cle, options, valeur) {
 }
 
 export async function afficherProfil(conteneur) {
-  const [profil, params] = await Promise.all([chargerProfil(), chargerParametres()]);
+  const [profil, params, pesees] = await Promise.all([chargerProfil(), chargerParametres(), listerPesees()]);
+  const derniere = pesees.at(-1);
+  const formatDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
 
   const vue = html(`<section>
     <h1>Mon profil</h1>
     <div class="carte" id="objectifs"></div>
+
+    <div class="carte pesee">
+      <h2>Mon poids</h2>
+      <div class="ligne">
+        <label for="pesee">Pesée du jour (kg)</label>
+        <input id="pesee" type="text" inputmode="decimal" value="${formaterNombre(profil.poidsKg)}" />
+      </div>
+      <button type="button" class="bouton principal" id="enregistrer-pesee">Enregistrer ma pesée du jour</button>
+      <p class="note" id="statut-pesee">${derniere
+        ? `Dernière pesée : ${formaterNombre(derniere.poidsKg)} kg le ${formatDate.format(versDate(derniere.date))} · ${pesees.length} pesée${pesees.length > 1 ? 's' : ''}`
+        : 'Pas encore de pesée : pèse-toi le matin, à jeun, pour comparer d’un jour à l’autre.'}</p>
+    </div>
     <form class="formulaire" autocomplete="off">
       <label>Sexe</label>
       ${choix('sexe', [['homme', 'Homme'], ['femme', 'Femme']], profil.sexe)}
@@ -80,7 +95,20 @@ export async function afficherProfil(conteneur) {
     statut.textContent = 'Enregistré ✓';
   }
 
-  vue.querySelectorAll('input').forEach((input) =>
+  // Pesée : enregistrée à la date du jour ; elle met aussi à jour le poids du profil.
+  vue.querySelector('#enregistrer-pesee').addEventListener('click', async () => {
+    const kg = lireNombre(vue.querySelector('#pesee').value);
+    if (!(kg >= 20 && kg <= 400)) {
+      vue.querySelector('#statut-pesee').textContent = 'Poids invalide (entre 20 et 400 kg).';
+      return;
+    }
+    await enregistrerPesee(dateLocale(), kg);
+    conteneur.innerHTML = '';
+    await afficherProfil(conteneur); // redessine : le champ Poids et les objectifs suivent
+    conteneur.querySelector('#statut-pesee').textContent = `Pesée enregistrée ✓ (${formaterNombre(kg)} kg)`;
+  });
+
+  vue.querySelectorAll('form input').forEach((input) =>
     input.addEventListener('input', () => {
       profil[input.name] = lireNombre(input.value);
       sauver();

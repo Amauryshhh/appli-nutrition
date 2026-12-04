@@ -16,6 +16,7 @@ export const TABLES = {
   recettes: 'id',
   plans: 'semaine',
   courses: 'semaine',
+  pesees: 'date',
 };
 
 /** Contenu du fichier à partir des tables lues dans la base. */

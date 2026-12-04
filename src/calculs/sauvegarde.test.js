@@ -15,6 +15,7 @@ const tables = {
   recettes: [{ id: 2, nom: 'Poulet riz', ingredients: [{ ingredientId: 7, grammes: 150 }] }],
   plans: [{ semaine: '2026-11-30', plats: {}, aValider: false }],
   courses: [{ semaine: '2026-11-30', coches: [3] }],
+  pesees: [{ date: '2026-12-01', poidsKg: 75.4 }],
 };
 
 describe('sauvegarde', () => {
@@ -44,7 +45,10 @@ describe('sauvegarde', () => {
   it('table absente (ancienne sauvegarde) → vide', () => {
     const f = construireSauvegarde(tables, 7);
     delete f.donnees.courses;
-    expect(verifierSauvegarde(f, 8).donnees.courses).toEqual([]);
+    delete f.donnees.pesees; // sauvegarde faite avant l'ajout des pesées
+    const r = verifierSauvegarde(f, 9);
+    expect(r.donnees.courses).toEqual([]);
+    expect(r.donnees.pesees).toEqual([]);
   });
   it('résumé', () => {
     expect(resumeSauvegarde(tables)).toBe('2 ingrédients · 1 recette · 1 repas · 1 semaine planifiée');

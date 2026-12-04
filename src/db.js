@@ -67,6 +67,17 @@ db.version(8).stores({
   // Seules les cases cochées sont stockées : les quantités sont recalculées depuis le plan.
   courses: 'semaine',
 });
+db.version(9).stores({
+  profil: 'id',
+  parametres: 'id',
+  ingredients: '++id, nom, categorie, codeBarres, codeCiqual',
+  journal: '++id, date',
+  recettes: '++id, nom, typeRepas',
+  plans: 'semaine',
+  courses: 'semaine',
+  // Pesées : une par jour, { date: 'AAAA-MM-JJ', poidsKg }.
+  pesees: 'date',
+});
 
 const ID_UNIQUE = 1;
 
@@ -258,6 +269,33 @@ export function enregistrerCoches(semaine, coches) {
 /** Ingrédient déjà ajouté depuis cet aliment CIQUAL (ou undefined). */
 export function trouverParCodeCiqual(code) {
   return db.ingredients.where('codeCiqual').equals(code).first();
+}
+
+// ---- Pesées ----
+
+export function listerPesees() {
+  return db.pesees.orderBy('date').toArray();
+}
+
+/** Repas du journal entre deux dates incluses (pour l'historique). */
+export function repasEntre(debut, fin) {
+  return db.journal.where('date').between(debut, fin, true, true).toArray();
+}
+
+/**
+ * Enregistre la pesée d'un jour (remplace celle du même jour).
+ * Si c'est la plus récente, le poids du profil est mis à jour : les objectifs
+ * (métabolisme, protéines en g/kg…) suivent ainsi le poids.
+ */
+export function enregistrerPesee(date, poidsKg) {
+  return db.transaction('rw', db.pesees, db.profil, async () => {
+    await db.pesees.put({ date, poidsKg });
+    const derniere = await db.pesees.orderBy('date').last();
+    if (derniere.date === date) {
+      const profil = (await db.profil.get(ID_UNIQUE)) ?? { id: ID_UNIQUE };
+      await db.profil.put({ ...profil, id: ID_UNIQUE, poidsKg });
+    }
+  });
 }
 
 // ---- Sauvegarde (export / import) ----
