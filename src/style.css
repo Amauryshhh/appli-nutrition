@@ -1589,12 +1589,17 @@ body.feuille-ouverte {
 .jauge {
   display: grid;
   grid-template-columns: 1fr auto;
-  align-items: baseline;
+  align-items: end;
   row-gap: 6px;
 }
 .jauge .libelle {
+  display: grid;
   font-size: 0.9rem;
   color: var(--gris);
+}
+.jauge .libelle small {
+  font-size: 0.75rem;
+  color: var(--discret);
 }
 .jauge strong {
   font-size: 1.35rem;
