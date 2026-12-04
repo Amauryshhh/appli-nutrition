@@ -1582,31 +1582,31 @@ body.feuille-ouverte {
   align-items: baseline;
   font-weight: 600;
 }
-.tete-jauges small {
-  font-weight: 400;
-  color: var(--gris);
-}
 .jauge {
   display: grid;
   grid-template-columns: 1fr auto;
-  align-items: end;
+  align-items: baseline;
   row-gap: 6px;
 }
 .jauge .libelle {
-  display: grid;
   font-size: 0.9rem;
   color: var(--gris);
 }
-.jauge .libelle small {
-  font-size: 0.75rem;
-  color: var(--discret);
+.tete-jauges strong {
+  font-size: 1.15rem;
+}
+.tete-jauges .trop {
+  color: var(--attention);
+}
+.valeur-jauge {
+  white-space: nowrap;
 }
 .jauge strong {
   font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.jauge strong small {
+.valeur-jauge small {
   font-size: 0.8rem;
   font-weight: 500;
   color: var(--gris);

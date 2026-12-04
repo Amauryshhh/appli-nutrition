@@ -72,18 +72,20 @@ function bandeSemaine(jours, date) {
 }
 
 /**
- * Jauges : ce qu'il reste à manger, en gros à droite de chaque barre (« +6 g » si dépassé),
- * et l'objectif du jour en petit sous le nom du nutriment.
+ * Jauges : « mangé / objectif » à droite de chaque barre (en orange si l'objectif est dépassé).
+ * En haut de la carte : les kcal qu'il reste à manger (ou en trop).
  */
 function jauges(mange, objectifs) {
+  const resteKcal = objectifs.kcal - mange.kcal;
   return `<div class="carte jauges">
-    <div class="tete-jauges"><span>Il te reste</span><small>${nombre(mange.kcal)} kcal mangées</small></div>
+    <div class="tete-jauges">${resteKcal < 0
+      ? `<span>Objectif dépassé</span><strong class="trop">+${nombre(-resteKcal)} kcal</strong>`
+      : `<span>Il te reste</span><strong>${nombre(resteKcal)} kcal</strong>`}</div>
     ${JAUGES.map(([cle, libelle, unite]) => {
-      const reste = objectifs[cle] - mange[cle];
-      const trop = reste < 0;
+      const trop = mange[cle] > objectifs[cle];
       return `<div class="jauge${trop ? ' trop' : ''}">
-        <span class="libelle">${libelle}<small>objectif ${nombre(objectifs[cle])} ${unite}</small></span>
-        <strong>${trop ? '+' : ''}${nombre(Math.abs(reste))} <small>${unite}</small></strong>
+        <span class="libelle">${libelle}</span>
+        <span class="valeur-jauge"><strong>${nombre(mange[cle])}</strong> <small>/ ${nombre(objectifs[cle])} ${unite}</small></span>
         <div class="barre grande"><div class="remplissage${trop ? ' trop' : ''}" style="width:${progression(mange[cle], objectifs[cle]) * 100}%"></div></div>
       </div>`;
     }).join('')}
