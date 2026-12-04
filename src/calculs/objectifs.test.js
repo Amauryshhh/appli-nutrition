@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  partsCaloriques,
+  ajusterPoids,
   PARAMETRES_DEFAUT,
   metabolismeBase,
   depenseJournaliere,
@@ -68,5 +70,24 @@ describe('calcul complet', () => {
   it('renvoie null si le profil est incomplet', () => {
     expect(calculerObjectifs({ ...homme, poidsKg: undefined })).toBeNull();
     expect(profilComplet({})).toBe(false);
+  });
+});
+
+describe('anneau du profil', () => {
+  it('parts des calories : 150 g P, 386 g G, 68 g L', () => {
+    const p = partsCaloriques({ proteines: 150, glucides: 386, lipides: 68 });
+    // 600 + 1544 + 612 = 2756 kcal
+    expect(p.proteines).toBeCloseTo(600 / 2756);
+    expect(p.glucides).toBeCloseTo(1544 / 2756);
+    expect(p.lipides).toBeCloseTo(612 / 2756);
+    expect(p.proteines + p.glucides + p.lipides).toBeCloseTo(1);
+  });
+  it('tout à zéro : pas de division par zéro', () => {
+    expect(partsCaloriques({ proteines: 0, glucides: 0, lipides: 0 })).toEqual({ proteines: 0, glucides: 0, lipides: 0 });
+  });
+  it('boutons − / + : pas de 100 g, arrondi propre', () => {
+    expect(ajusterPoids(75, 0.1)).toBe(75.1);
+    expect(ajusterPoids(75.1, 0.1)).toBe(75.2);
+    expect(ajusterPoids(75, -0.1)).toBe(74.9);
   });
 });

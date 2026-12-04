@@ -96,3 +96,24 @@ export function calculerObjectifs(profil, params = PARAMETRES_DEFAUT) {
     glucides: Math.round(m.glucides),
   };
 }
+
+/**
+ * Part de chaque macro dans les calories (pour l'anneau du Profil) : des fractions dont la
+ * somme vaut 1. On part des calories de chaque macro (grammes × 4 ou 9) et non de l'objectif
+ * kcal, qui est arrondi : sinon la somme ne tomberait pas juste.
+ */
+export function partsCaloriques({ proteines, glucides, lipides }) {
+  const kcal = {
+    proteines: proteines * KCAL_PAR_GRAMME.proteines,
+    glucides: glucides * KCAL_PAR_GRAMME.glucides,
+    lipides: lipides * KCAL_PAR_GRAMME.lipides,
+  };
+  const total = kcal.proteines + kcal.glucides + kcal.lipides;
+  if (!total) return { proteines: 0, glucides: 0, lipides: 0 };
+  return { proteines: kcal.proteines / total, glucides: kcal.glucides / total, lipides: kcal.lipides / total };
+}
+
+/** Boutons − / + de la pesée : ajoute `pas` kg et arrondit à 100 g (évite 75,10000001). */
+export function ajusterPoids(kg, pas) {
+  return Math.round((kg + pas) * 10) / 10;
+}
