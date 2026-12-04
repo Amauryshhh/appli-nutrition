@@ -786,3 +786,52 @@ textarea {
   font-weight: 400;
   color: var(--gris);
 }
+
+/* ---- Pesées et graphiques ---- */
+.pesee h2,
+.bloc-graphique h2 {
+  margin-top: 0;
+}
+.pesee .bouton {
+  margin-top: 10px;
+}
+.periodes {
+  margin-bottom: 12px;
+}
+.graphique {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.graphique .repere {
+  stroke: var(--bordure);
+  stroke-width: 1;
+}
+.graphique .etiquette {
+  font-size: 10px;
+  fill: var(--gris);
+}
+.graphique .courbe {
+  fill: none;
+  stroke: var(--vert);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.graphique .point {
+  fill: var(--vert);
+}
+.graphique .barre-ok {
+  fill: var(--vert);
+}
+.graphique .barre-ecart {
+  fill: #e0a030;
+}
+.graphique .objectif {
+  stroke: var(--texte);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.tendance {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
