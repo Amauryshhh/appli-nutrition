@@ -17,7 +17,7 @@ export async function afficherCourses(conteneur, semaine, retour) {
     chargerCoches(semaine),
   ]);
   const creneaux = creneauxDeLaSemaine(semaine, params.joursCuisine);
-  const liste = listeDeCourses(plan.plats, creneaux, indexerIngredients(ingredients));
+  const liste = listeDeCourses(plan.plats, creneaux, indexerIngredients(ingredients), params.ordreRayons);
   const nbLignes = liste.rayons.reduce((n, r) => n + r.lignes.length, 0);
   const nbCoches = liste.rayons.reduce((n, r) => n + r.lignes.filter((l) => coches.has(l.ingredientId)).length, 0);
 

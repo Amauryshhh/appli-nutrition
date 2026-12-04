@@ -760,3 +760,23 @@ textarea {
 .confirmation-import p {
   margin: 0;
 }
+
+/* ---- Ordre des rayons (Paramètres) ---- */
+.ordre-rayons li {
+  gap: 8px;
+}
+.ordre-rayons .nom-rayon {
+  flex: 1;
+}
+.ordre-rayons button {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  background: var(--fond);
+  font-size: 1.3rem;
+  color: var(--vert);
+}
+.ordre-rayons button:disabled {
+  opacity: 0.3;
+}

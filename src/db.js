@@ -4,6 +4,7 @@ import { JOURS_CUISINE_DEFAUT, operationsValidation, platRempli } from './calcul
 import { indexerIngredients } from './calculs/recettes.js';
 import { PART_NON_PLANIFIEE_DEFAUT } from './calculs/generateur.js';
 import { TABLES, construireSauvegarde } from './calculs/sauvegarde.js';
+import { ordonnerRayons } from './calculs/rayons.js';
 
 // Base IndexedDB stockée sur le téléphone.
 export const db = new Dexie('nutrition');
@@ -94,6 +95,8 @@ export async function chargerParametres() {
     joursCuisine: enregistres.joursCuisine ?? JOURS_CUISINE_DEFAUT,
     // Part des kcal du jour laissée aux repas non planifiés (petit-déj, collations), en %.
     pourcentNonPlanifie: enregistres.pourcentNonPlanifie ?? PART_NON_PLANIFIEE_DEFAUT * 100,
+    // Ordre des rayons du magasin pour la liste de courses (complété s'il en manque).
+    ordreRayons: ordonnerRayons(enregistres.ordreRayons),
   };
 }
 
@@ -101,11 +104,12 @@ export async function enregistrerParametres(params) {
   await db.parametres.put({ ...params, id: ID_UNIQUE });
 }
 
-/** Remet les coefficients par défaut (les jours de cuisine choisis sont conservés). */
+/** Remet les coefficients par défaut (les jours de cuisine et l'ordre des rayons sont conservés). */
 export async function reinitialiserParametres() {
   const enregistres = await db.parametres.get(ID_UNIQUE);
   await db.parametres.delete(ID_UNIQUE);
-  if (enregistres?.joursCuisine) await db.parametres.put({ id: ID_UNIQUE, joursCuisine: enregistres.joursCuisine });
+  const { joursCuisine, ordreRayons } = enregistres ?? {};
+  if (joursCuisine || ordreRayons) await db.parametres.put({ id: ID_UNIQUE, joursCuisine, ordreRayons });
 }
 
 // ---- Ingrédients ----

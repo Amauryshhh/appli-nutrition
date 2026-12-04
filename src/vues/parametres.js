@@ -2,6 +2,7 @@ import { chargerParametres, enregistrerParametres, reinitialiserParametres } fro
 import { lireNombre, formaterNombre, html } from './outils.js';
 import { JOURS } from '../calculs/planning.js';
 import { creerBlocSauvegarde } from './sauvegarde.js';
+import { deplacerRayon, nomDuRayon } from '../calculs/rayons.js';
 
 // Chaque ligne : [chemin dans l'objet paramètres, libellé]
 const LIGNES = [
@@ -55,13 +56,17 @@ export async function afficherParametres(conteneur) {
       ${JOURS.map((j, i) => `<button type="button" data-jour="${i}" class="${params.joursCuisine.includes(i) ? 'actif' : ''}">${j.slice(0, 3)}.</button>`).join('')}
     </div>
     <p class="note" id="statut-jours"></p>
+
+    <h2>Ordre des rayons</h2>
+    <p class="note">Range-les dans l'ordre de ton magasin : la liste de courses suivra cet ordre.</p>
+    <ul class="liste ordre-rayons" id="rayons"></ul>
   </section>`);
   vue.append(creerBlocSauvegarde());
   conteneur.append(vue);
 
   const statut = vue.querySelector('#statut');
 
-  vue.querySelectorAll('input').forEach((input) =>
+  vue.querySelectorAll('input[data-index]').forEach((input) =>
     input.addEventListener('input', async () => {
       const n = lireNombre(input.value);
       // On n'enregistre que des valeurs positives : un champ vide ne casse pas les calculs.
@@ -92,6 +97,25 @@ export async function afficherParametres(conteneur) {
     b.classList.toggle('actif');
     await enregistrerParametres(params);
     vue.querySelector('#statut-jours').textContent = 'Enregistré ✓';
+  });
+
+  // Ordre des rayons : boutons ↑ ↓ ; chaque clic est enregistré tout de suite.
+  const ulRayons = vue.querySelector('#rayons');
+  const dessinerRayons = () => {
+    const n = params.ordreRayons.length;
+    ulRayons.innerHTML = params.ordreRayons
+      .map((code, i) => `<li><span class="nom-rayon">${nomDuRayon(code)}</span>
+        <button type="button" data-code="${code}" data-sens="-1" aria-label="Monter" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" data-code="${code}" data-sens="1" aria-label="Descendre" ${i === n - 1 ? 'disabled' : ''}>↓</button></li>`)
+      .join('');
+  };
+  dessinerRayons();
+  ulRayons.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-code]');
+    if (!b) return;
+    params.ordreRayons = deplacerRayon(params.ordreRayons, b.dataset.code, Number(b.dataset.sens));
+    await enregistrerParametres(params);
+    dessinerRayons();
   });
 
   vue.querySelector('#defaut').addEventListener('click', async () => {
