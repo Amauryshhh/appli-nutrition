@@ -168,6 +168,7 @@ export async function afficherProfil(conteneur) {
     const depart = profil.poidsKg ?? 70;
     const { element } = ouvrirFeuille({
       titre: 'Pesée du jour',
+      focus: false, // − / + d'abord ; toucher le chiffre ouvre le clavier si besoin
       contenu: `<div class="reglage-poids">
           <button type="button" class="pas" data-pas="-0.1" aria-label="Moins 100 g">−</button>
           <label><input id="kg" type="text" inputmode="decimal" value="${formaterNombre(depart)}" aria-label="Poids en kg" /><span>kg</span></label>

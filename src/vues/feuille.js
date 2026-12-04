@@ -9,9 +9,11 @@ import { html } from './outils.js';
  * - valider (facultatif) : fonction appelée par « Enregistrer » avec la feuille ; elle renvoie
  *   un message d'erreur (texte) pour garder la feuille ouverte, ou rien pour la fermer.
  *   Sans valider, il n'y a pas de bouton Enregistrer (choix qui s'applique au toucher).
+ * - focus : mettre tout de suite le curseur dans le champ (ouvre le clavier). Faux pour la
+ *   pesée, qui se règle d'abord avec les boutons − / +.
  * Renvoie { element, fermer } pour brancher ses propres écouteurs sur le contenu.
  */
-export function ouvrirFeuille({ titre, contenu, valider }) {
+export function ouvrirFeuille({ titre, contenu, valider, focus = true }) {
   const voile = html(`<div class="voile">
     <div class="feuille" role="dialog" aria-modal="true" aria-label="${titre}">
       <div class="poignee"></div>
@@ -27,7 +29,28 @@ export function ouvrirFeuille({ titre, contenu, valider }) {
   // Laisse le navigateur dessiner la position de départ, puis lance l'animation de montée.
   requestAnimationFrame(() => requestAnimationFrame(() => voile.classList.add('ouvert')));
 
+  // Clavier de l'iPhone : il s'affiche PAR-DESSUS la page sans la réduire, et cacherait la
+  // feuille collée en bas. visualViewport donne la partie vraiment visible de l'écran
+  // (au-dessus du clavier) : on cale le voile dessus, la feuille remonte avec lui.
+  const vv = window.visualViewport;
+  const suivreClavier = () => {
+    voile.style.top = `${vv.offsetTop}px`;
+    voile.style.height = `${vv.height}px`;
+    // Clavier ouvert : la marge de la barre d'accueil de l'iPhone est inutile.
+    voile.classList.toggle('clavier', window.innerHeight - vv.height > 100);
+  };
+  if (vv) {
+    vv.addEventListener('resize', suivreClavier);
+    vv.addEventListener('scroll', suivreClavier);
+    suivreClavier();
+  }
+
   const fermer = () => {
+    if (vv) {
+      vv.removeEventListener('resize', suivreClavier);
+      vv.removeEventListener('scroll', suivreClavier);
+    }
+    document.activeElement?.blur(); // referme le clavier
     voile.classList.remove('ouvert');
     document.body.classList.remove('feuille-ouverte');
     setTimeout(() => voile.remove(), 250);
@@ -48,6 +71,6 @@ export function ouvrirFeuille({ titre, contenu, valider }) {
   });
 
   // Met le curseur dans le champ, s'il y en a un (le clavier de l'iPhone s'ouvre).
-  voile.querySelector('input')?.focus({ preventScroll: true });
+  if (focus) voile.querySelector('input')?.focus({ preventScroll: true });
   return { element: voile.querySelector('.feuille'), fermer };
 }

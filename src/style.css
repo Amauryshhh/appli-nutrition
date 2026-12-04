@@ -1348,7 +1348,10 @@ textarea {
 /* ---- Feuille qui monte du bas (vues/feuille.js) ---- */
 .voile {
   position: fixed;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 100%; /* remplacé par la hauteur visible quand le clavier s'ouvre (feuille.js) */
   z-index: 20;
   display: flex;
   align-items: flex-end;
@@ -1370,6 +1373,9 @@ textarea {
 }
 .voile.ouvert .feuille {
   transform: none;
+}
+.voile.clavier .feuille {
+  padding-bottom: 12px;
 }
 .poignee {
   width: 36px;
