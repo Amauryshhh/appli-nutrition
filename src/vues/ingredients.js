@@ -17,6 +17,7 @@ import {
 import { nettoyerCodeBarres } from '../calculs/openfoodfacts.js';
 import { lireNombre, formaterNombre, echapper, html } from './outils.js';
 import { ouvrirScan } from './scan.js';
+import { RAYONS, rayonAutomatique, nomDuRayon } from '../calculs/rayons.js';
 import { basculeIngredientsRecettes, brancherBascule } from './recettes.js';
 
 const FILTRES = [['tous', 'Tous'], ['favoris', '★ Favoris'], ...CATEGORIES, ['exclus', 'Exclus']];
@@ -192,6 +193,12 @@ export async function ouvrirFiche(conteneur, id, { initial = {}, message = '' } 
         ${CATEGORIES.map(([v, l]) => `<button type="button" data-valeur="${v}" class="${v === ing.categorie ? 'actif' : ''}">${l}</button>`).join('')}
       </div>
 
+      <label for="rayon">Rayon du magasin <small>(pour la liste de courses)</small></label>
+      <select id="rayon" name="rayon">
+        <option value="" id="rayon-auto"></option>
+        ${RAYONS.map(([v, l]) => `<option value="${v}" ${v === ing.rayon ? 'selected' : ''}>${l}</option>`).join('')}
+      </select>
+
       <h2>Pour 100 g</h2>
       ${CHAMPS.map(([cle, libelle, obligatoire]) => `
         <div class="ligne">
@@ -232,9 +239,18 @@ export async function ouvrirFiche(conteneur, id, { initial = {}, message = '' } 
     for (const [cle] of CHAMPS) resultat[cle] = lireNombre(form[cle].value);
     resultat.prixKg = lireNombre(form.prixKg.value);
     resultat.codeBarres = nettoyerCodeBarres(form.codeBarres.value) || undefined;
+    resultat.rayon = form.rayon.value || undefined; // vide = rayon automatique
     if (!nouveau) resultat.exclu = vue.querySelector('#exclu').checked;
     return resultat;
   }
+
+  // Le choix « Automatique » affiche le rayon deviné, qui suit le nom et la catégorie.
+  const majRayonAuto = () => {
+    const devine = rayonAutomatique({ nom: form.nom.value, categorie: ing.categorie });
+    vue.querySelector('#rayon-auto').textContent = `Automatique (${nomDuRayon(devine)})`;
+  };
+  majRayonAuto();
+  form.nom.addEventListener('input', majRayonAuto);
 
   // Avertissement de cohérence des kcal, mis à jour pendant la saisie (non bloquant).
   form.addEventListener('input', () => {
@@ -248,6 +264,7 @@ export async function ouvrirFiche(conteneur, id, { initial = {}, message = '' } 
     if (!b) return;
     ing.categorie = b.dataset.valeur;
     vue.querySelectorAll('.choix button').forEach((x) => x.classList.toggle('actif', x === b));
+    majRayonAuto();
   });
 
   form.addEventListener('submit', async (e) => {
