@@ -1,16 +1,51 @@
 /* Mobile d'abord : gros boutons, marges pour l'encoche et la barre du bas de l'iPhone. */
+/* ---- Couleurs et mesures : tout le style part de ces variables ----
+   Les anciens noms (--vert, --carte…) sont gardés pour ne pas toucher à chaque règle.
+   Mode sombre : l'iPhone choisit (prefers-color-scheme), seules les valeurs changent. */
 :root {
-  --vert: #2e7d32;
-  --vert-clair: #e3f0e3;
-  --fond: #f4f7f2;
+  color-scheme: light dark;
+  --vert: #0f6e56; /* couleur principale, utilisée avec parcimonie */
+  --vert-clair: #e3f1ec; /* fond teinté (pastilles, badges) */
+  --sur-vert: #ffffff; /* texte posé sur un fond vert */
+  --fond: #f6f6f4;
   --carte: #ffffff;
-  --texte: #1b1f1a;
-  --gris: #5f6b5d;
-  --bordure: #d5ddd2;
-  --hauteur-onglets: 64px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --texte: #1a1a19;
+  --gris: #6b6b67; /* texte secondaire */
+  --discret: #9a9a95; /* légendes, icônes au repos */
+  --bordure: #e6e6e2;
+  --piste: #ededea; /* fond des barres de progression */
+  --danger: #b3261e;
+  --danger-clair: #fcebea;
+  --attention: #b26a00;
+  --attention-clair: #fdf3e1;
+  --ecart: #d8902c; /* barres hors objectif dans les graphiques */
+  --rayon: 14px;
+  --hauteur-onglets: 60px;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  font-variant-numeric: tabular-nums; /* chiffres de même largeur : ils ne « dansent » pas */
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   color: var(--texte);
   background: var(--fond);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --vert: #3fbf98;
+    --vert-clair: #15332b;
+    --sur-vert: #06231b;
+    --fond: #000000;
+    --carte: #161616;
+    --texte: #f2f2f0;
+    --gris: #a3a39e;
+    --discret: #707070;
+    --bordure: #2a2a2a;
+    --piste: #2a2a2a;
+    --danger: #f2827a;
+    --danger-clair: #3a1715;
+    --attention: #f0b25a;
+    --attention-clair: #33260f;
+    --ecart: #c98a3a;
+  }
 }
 
 * {
@@ -22,29 +57,52 @@ body {
   /* place en bas pour la barre d'onglets */
   padding: env(safe-area-inset-top) 16px
     calc(var(--hauteur-onglets) + env(safe-area-inset-bottom) + 24px);
+  line-height: 1.4;
 }
 
 h1 {
-  color: var(--vert);
-  font-size: 1.8rem;
-  margin: 20px 0 16px;
+  color: var(--texte);
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 24px 0 16px;
 }
 
+/* Titres de section : petits, gris, au-dessus des cartes */
 h2 {
-  font-size: 1.05rem;
-  margin: 20px 0 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 24px 0 8px;
   color: var(--gris);
+}
+.carte h2 {
+  margin-top: 0;
 }
 
 .note {
   color: var(--gris);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+}
+
+.icone {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  vertical-align: -0.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---- Carte des objectifs ---- */
 .carte {
   background: var(--carte);
-  border-radius: 16px;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
   padding: 16px;
   margin-bottom: 16px;
 }
@@ -53,8 +111,10 @@ h2 {
   text-align: center;
 }
 .carte .kcal strong {
-  font-size: 2.2rem;
-  color: var(--vert);
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--texte);
 }
 .carte .macros {
   display: grid;
@@ -64,7 +124,7 @@ h2 {
   text-align: center;
 }
 .carte .macros div {
-  background: var(--vert-clair);
+  background: var(--fond);
   border-radius: 12px;
   padding: 10px 4px;
 }
@@ -94,7 +154,7 @@ h2 {
   gap: 6px;
 }
 .formulaire label {
-  font-weight: 600;
+  font-weight: 500;
   margin-top: 10px;
 }
 /* 16px minimum : sinon Safari zoome sur le champ quand on le touche */
@@ -104,18 +164,37 @@ textarea {
   font: inherit;
   font-size: 1.1rem;
   width: 100%;
-  min-height: 52px;
+  min-height: 50px;
   padding: 12px 14px;
   border: 1px solid var(--bordure);
   border-radius: 12px;
   background: var(--carte);
   color: var(--texte);
+  -webkit-appearance: none;
+  appearance: none;
+}
+/* flèche du menu déroulant (supprimée par appearance: none) */
+select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 18px;
+  padding-right: 40px;
+}
+input[type='checkbox'] {
+  -webkit-appearance: auto;
+  appearance: auto;
+  accent-color: var(--vert);
 }
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid var(--vert);
+  outline: none;
   border-color: var(--vert);
+  box-shadow: 0 0 0 3px var(--vert-clair);
+}
+.formulaire label {
+  font-size: 0.95rem;
 }
 .ligne {
   display: grid;
@@ -134,28 +213,60 @@ textarea:focus {
 /* Boutons à choix unique (sexe, objectif) */
 .choix {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 .choix button,
 .bouton {
   flex: 1;
   font: inherit;
   font-size: 1rem;
-  min-height: 52px;
+  font-weight: 500;
+  min-height: 50px;
   border-radius: 12px;
   border: 1px solid var(--bordure);
   background: var(--carte);
   color: var(--texte);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 .choix button.actif {
-  background: var(--vert);
+  background: var(--vert-clair);
   border-color: var(--vert);
-  color: #fff;
+  color: var(--vert);
   font-weight: 600;
+}
+/* Choix à 2 ou 3 options sur une ligne : contrôle « segmenté » façon iOS
+   (un rail gris, l'option choisie ressort en blanc). */
+.choix:not(.choix-multi):not(.jours) {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--piste);
+}
+.choix:not(.choix-multi):not(.jours) button {
+  min-height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--gris);
+}
+.choix:not(.choix-multi):not(.jours) button.actif {
+  background: var(--carte);
+  color: var(--texte);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 .bouton {
   width: 100%;
   margin-top: 24px;
+}
+button {
+  cursor: pointer;
+  transition: transform 0.1s, background-color 0.15s;
+}
+button:active {
+  transform: scale(0.98);
 }
 
 /* ---- Barre d'onglets ---- */
@@ -165,23 +276,39 @@ textarea:focus {
   right: 0;
   bottom: 0;
   display: flex;
-  background: var(--carte);
+  /* fond légèrement transparent et flouté, comme les barres d'iOS */
+  background: color-mix(in srgb, var(--carte) 85%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
   border-top: 1px solid var(--bordure);
   padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
 }
 .onglets button {
   flex: 1;
   height: var(--hauteur-onglets);
   font: inherit;
-  font-size: 0.9rem; /* 5 onglets : doit tenir sur un iPhone étroit */
+  font-size: 0.7rem; /* 5 onglets : doit tenir sur un iPhone étroit */
+  font-weight: 500;
   padding: 0 2px;
   border: none;
   background: none;
-  color: var(--gris);
+  color: var(--discret);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.onglets button .icone {
+  width: 24px;
+  height: 24px;
 }
 .onglets button.actif {
   color: var(--vert);
-  font-weight: 700;
+}
+.onglets button:active {
+  transform: none;
 }
 
 /* ---- Écran Ingrédients ---- */
@@ -207,17 +334,17 @@ textarea:focus {
   flex: none;
   font: inherit;
   font-size: 0.95rem;
-  min-height: 40px;
+  min-height: 38px;
   padding: 0 14px;
-  border-radius: 20px;
+  border-radius: 19px;
   border: 1px solid var(--bordure);
   background: var(--carte);
   color: var(--texte);
 }
 .pastilles button.actif {
-  background: var(--vert);
-  border-color: var(--vert);
-  color: #fff;
+  background: var(--texte);
+  border-color: var(--texte);
+  color: var(--fond);
 }
 
 .liste {
@@ -238,7 +365,8 @@ textarea:focus {
   display: flex;
   align-items: center;
   background: var(--carte);
-  border-radius: 14px;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
   padding: 6px 6px 6px 16px;
   min-height: 64px;
 }
@@ -254,6 +382,7 @@ textarea:focus {
   display: grid;
 }
 .liste .infos strong {
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -266,13 +395,16 @@ textarea:focus {
   flex: none;
   width: 52px;
   height: 52px;
-  font-size: 1.6rem;
+  font-size: 1.4rem;
   border: none;
   background: none;
-  color: var(--gris);
+  color: var(--discret);
+}
+.etoile.actif .icone {
+  fill: currentColor;
 }
 .etoile.actif {
-  color: #f9a825;
+  color: var(--attention);
 }
 
 /* Gros boutons « Scanner » et « + Ajouter » au-dessus de la barre d'onglets, sous le pouce */
@@ -288,12 +420,15 @@ textarea:focus {
   font-size: 1.1rem;
   font-weight: 600;
   min-height: 56px;
-  padding: 0 24px;
+  padding: 0 22px;
   border-radius: 28px;
   border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   background: var(--vert);
-  color: #fff;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+  color: var(--sur-vert);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
 }
 
 /* ---- Fiche ingrédient ---- */
@@ -306,6 +441,10 @@ textarea:focus {
   border: none;
   background: none;
   color: var(--vert);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
 }
 .retour + h1 {
   margin-top: 4px;
@@ -334,29 +473,30 @@ textarea:focus {
   flex: none;
 }
 .avertissement {
-  background: #fff8e1;
-  border-left: 5px solid #f9a825;
-  border-radius: 10px;
+  background: var(--attention-clair);
+  color: var(--texte);
+  border-radius: 12px;
   padding: 12px;
   margin: 8px 0 0;
 }
 .erreurs {
-  background: #ffebee;
-  border-left: 5px solid #c62828;
-  border-radius: 10px;
+  background: var(--danger-clair);
+  color: var(--danger);
+  border-radius: 12px;
   padding: 12px 12px 12px 32px;
   margin: 16px 0 0;
 }
 .bouton.principal {
   background: var(--vert);
   border-color: var(--vert);
-  color: #fff;
+  color: var(--sur-vert);
   font-weight: 600;
 }
 .bouton.danger {
   margin-top: 12px;
-  color: #c62828;
-  border-color: #c62828;
+  background: none;
+  color: var(--danger);
+  border-color: var(--bordure);
 }
 
 /* ---- Composer un repas ---- */
@@ -379,12 +519,13 @@ textarea:focus {
   align-items: center;
   gap: 4px 8px;
   background: var(--carte);
-  border-radius: 14px;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
   padding: 10px 6px 10px 14px;
 }
 .lignes-repas .nom {
   grid-area: nom;
-  font-weight: 600;
+  font-weight: 500;
 }
 .lignes-repas .kcal-ligne {
   grid-area: kcal;
@@ -407,15 +548,16 @@ textarea:focus {
   border: none;
   background: none;
   font-size: 1.2rem;
-  color: var(--gris);
+  color: var(--discret);
 }
 .resultats {
   padding-bottom: 0;
 }
 .plus {
   width: 52px;
-  text-align: center;
-  font-size: 1.6rem;
+  display: flex;
+  justify-content: center;
+  font-size: 1.3rem;
   color: var(--vert);
 }
 .totaux {
@@ -424,7 +566,7 @@ textarea:focus {
   gap: 6px;
 }
 .depasse {
-  color: #c62828;
+  color: var(--danger);
   font-weight: 600;
 }
 
@@ -438,32 +580,45 @@ textarea:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 8px;
+  gap: 8px;
+  margin: 16px 0 12px;
 }
-.entete-jour h1 {
-  margin: 12px 0;
-  font-size: 1.5rem;
+.titre-jour {
+  flex: 1;
   text-align: center;
 }
+.entete-jour h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.surtitre {
+  margin: 0 0 2px;
+  font-size: 0.85rem;
+  color: var(--gris);
+}
 .fleche {
-  width: 52px;
-  height: 52px;
-  font-size: 2rem;
-  line-height: 1;
-  border: none;
-  border-radius: 26px;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  border: 1px solid var(--bordure);
+  border-radius: 22px;
   background: var(--carte);
-  color: var(--vert);
+  color: var(--texte);
 }
 .lien-aujourdhui {
   display: block;
   margin: -4px auto 12px;
   font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
   min-height: 40px;
   border: none;
   background: none;
   color: var(--vert);
-  text-decoration: underline;
 }
 .progression {
   display: grid;
@@ -476,26 +631,69 @@ textarea:focus {
   margin-bottom: 4px;
 }
 .barre {
-  height: 12px;
-  border-radius: 6px;
-  background: var(--vert-clair);
+  height: 6px;
+  border-radius: 3px;
+  background: var(--piste);
   overflow: hidden;
+}
+.barre.grande {
+  height: 10px;
+  border-radius: 5px;
 }
 .remplissage {
   height: 100%;
-  border-radius: 6px;
+  border-radius: inherit;
   background: var(--vert);
-  transition: width 0.3s;
+  transition: width 0.4s ease-out;
 }
 .remplissage.trop {
-  background: #e65100;
+  background: var(--attention);
+}
+/* Carte « Reste à manger » */
+.resume .libelle {
+  font-size: 0.85rem;
+  color: var(--gris);
+}
+.grand-chiffre {
+  margin: 2px 0 12px;
+  color: var(--gris);
+}
+.grand-chiffre strong {
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--texte);
+}
+.grand-chiffre span {
+  font-size: 0.9rem;
+}
+.macros-jour {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.macro {
+  display: grid;
+  gap: 5px;
+}
+.macro .valeur {
+  font-weight: 600;
+}
+.macro small {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--gris);
+}
+.macro small.depasse {
+  color: var(--attention);
 }
 .reste {
   margin: 4px 0 0;
   line-height: 1.5;
 }
 .groupe-repas {
-  margin-top: 18px;
+  margin-top: 22px;
 }
 .titre-groupe {
   display: flex;
@@ -506,24 +704,31 @@ textarea:focus {
 .titre-groupe h2 {
   margin: 0;
   flex: 1;
-  color: var(--texte);
 }
 .titre-groupe span {
   color: var(--gris);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 .ajouter {
-  width: 48px;
-  height: 48px;
-  border-radius: 24px;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
   border: none;
-  background: var(--vert);
-  color: #fff;
-  font-size: 1.6rem;
-  line-height: 1;
+  background: var(--vert-clair);
+  color: var(--vert);
+  font-size: 1.2rem;
 }
 .liste.repas {
   padding-bottom: 0;
+}
+.liste.repas li {
+  padding: 12px 6px 12px 16px;
+}
+.liste.repas .infos {
+  gap: 2px;
 }
 .liste.repas .infos strong {
   white-space: normal;
@@ -535,15 +740,18 @@ textarea:focus {
   font-weight: 600;
 }
 /* Repas prévu ou sauté : texte grisé (il ne compte pas), mais boutons bien visibles */
-.non-valide .infos > :not(.actions-repas),
+.non-valide .infos > :not(.actions-repas):not(.badge),
 .non-valide .kcal-repas {
-  opacity: 0.6;
+  opacity: 0.55;
 }
 .badge {
   justify-self: start;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 600;
   padding: 2px 8px;
-  border-radius: 8px;
+  margin-top: 2px;
+  border-radius: 6px;
+  color: var(--vert);
   background: var(--vert-clair);
 }
 
@@ -582,8 +790,7 @@ textarea:focus {
 }
 .info {
   background: var(--vert-clair);
-  border-left: 5px solid var(--vert);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 12px;
 }
 .info .bouton {
@@ -675,6 +882,11 @@ textarea {
   font-size: 0.95rem;
   min-height: 44px;
   border-radius: 10px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: 1px solid var(--bordure);
   background: var(--carte);
   color: var(--texte);
@@ -682,7 +894,7 @@ textarea {
 .actions-repas button[data-statut="valide"] {
   background: var(--vert);
   border-color: var(--vert);
-  color: #fff;
+  color: var(--sur-vert);
   font-weight: 600;
 }
 
@@ -702,7 +914,7 @@ textarea {
   color: var(--gris);
 }
 .cout-depasse {
-  border: 2px solid #c62828;
+  border-color: var(--danger);
 }
 
 /* ---- Liste de courses ---- */
@@ -722,7 +934,8 @@ textarea {
   align-items: center;
   gap: 12px;
   background: var(--carte);
-  border-radius: 14px;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
   padding: 10px 16px;
   min-height: 56px;
   cursor: pointer;
@@ -735,7 +948,7 @@ textarea {
 }
 .nom-article {
   flex: 1;
-  font-weight: 600;
+  font-weight: 500;
 }
 .qte-article {
   color: var(--gris);
@@ -774,8 +987,11 @@ textarea {
   border: 1px solid var(--bordure);
   border-radius: 12px;
   background: var(--fond);
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   color: var(--vert);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .ordre-rayons button:disabled {
   opacity: 0.3;
@@ -824,14 +1040,37 @@ textarea {
   fill: var(--vert);
 }
 .graphique .barre-ecart {
-  fill: #e0a030;
+  fill: var(--ecart);
 }
 .graphique .objectif {
-  stroke: var(--texte);
+  stroke: var(--gris);
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
 }
 .tendance {
   margin: 0 0 6px;
-  font-weight: 600;
+  font-weight: 500;
+}
+
+/* ---- Listes groupées façon iOS : une seule carte, lignes séparées par un trait fin ---- */
+.liste,
+.courses {
+  gap: 0;
+  background: var(--carte);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  overflow: hidden;
+}
+.liste:empty,
+.courses:empty {
+  display: none;
+}
+.liste li,
+.article {
+  border: none;
+  border-radius: 0;
+}
+.liste li + li,
+.article + .article {
+  border-top: 1px solid var(--bordure);
 }
