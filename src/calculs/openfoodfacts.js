@@ -38,6 +38,25 @@ function nombre(valeur) {
 }
 
 /**
+ * Poids d'un paquet en grammes d'après Open Food Facts, ou undefined.
+ * - product_quantity : nombre déjà converti par OFF (en g, ou en ml pour un liquide :
+ *   on compte 1 ml ≈ 1 g, assez juste pour une liste de courses) ;
+ * - sinon le texte « quantity » : « 500 g », « 1,5 kg », « 4 x 125 g » (→ 500 g), « 1 L ».
+ */
+export function tailleDuPaquet(p) {
+  const unite = String(p.product_quantity_unit ?? '').toLowerCase();
+  const n = nombre(p.product_quantity);
+  if (n > 0 && ['', 'g', 'ml'].includes(unite)) return Math.round(n);
+
+  const texte = String(p.quantity ?? '').toLowerCase().replace(',', '.');
+  const m = texte.match(/(?:(\d+)\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*(kg|g|cl|ml|l)(?![a-z])/);
+  if (!m) return undefined;
+  const multiplicateur = { kg: 1000, g: 1, l: 1000, cl: 10, ml: 1 }[m[3]];
+  const total = (m[1] ? Number(m[1]) : 1) * Number(m[2]) * multiplicateur;
+  return total > 0 ? Math.round(total) : undefined;
+}
+
+/**
  * Transforme la réponse de l'API Open Food Facts en ingrédient de la base.
  * Renvoie null si le produit n'existe pas.
  * Les valeurs manquantes restent vides : le formulaire demandera de les compléter.
@@ -70,6 +89,7 @@ export function produitVersIngredient(reponse, code) {
     lipides: nombre(n.fat_100g),
     fibres: nombre(n.fiber_100g),
     sucres: nombre(n.sugars_100g),
+    grammesParPaquet: tailleDuPaquet(p),
     favori: false,
     exclu: false,
   };

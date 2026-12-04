@@ -6,11 +6,15 @@
 import { platRempli } from './planning.js';
 import { coutLignes } from './budget.js';
 import { rayonDe, ordonnerRayons, nomDuRayon } from './rayons.js';
+import { paquetsNecessaires } from './paquets.js';
 
 /**
- * Liste de courses : { rayons: [{ rayon, titre, lignes }], cout, sansPrix }.
+ * Liste de courses : { rayons: [{ rayon, titre, lignes }], cout, coutAchats, sansPrix }.
  * Les rayons du magasin suivent l'ordre choisi dans les paramètres (ordreRayons).
- * Une ligne = { ingredientId, nom, grammes (total de la semaine), cout (€ ou null) }.
+ * Une ligne = { ingredientId, nom, grammes (besoin de la semaine), cout (€ consommés ou null),
+ *               paquet (null, ou { taille, paquets, grammesAchetes, reste }), coutAchat (€ ou null) }.
+ * cout = ce qui est mangé (même calcul que le budget) ;
+ * coutAchats = ce qui est payé en caisse (paquets entiers ; grammes exacts sans taille de paquet).
  * Seuls les créneaux (jours de cuisine) comptent ; les ingrédients supprimés sont ignorés.
  */
 export function listeDeCourses(plats, creneaux, index, ordreRayons) {
@@ -30,8 +34,12 @@ export function listeDeCourses(plats, creneaux, index, ordreRayons) {
   const parRayon = new Map(ordre.map((c) => [c, []]));
   for (const [ingredientId, grammes] of totaux) {
     const ing = index.get(ingredientId);
-    const cout = typeof ing.prixKg === 'number' ? (grammes / 1000) * ing.prixKg : null;
-    parRayon.get(rayonDe(ing)).push({ ingredientId, nom: ing.nom, grammes, cout });
+    const prix = typeof ing.prixKg === 'number' ? ing.prixKg : null;
+    const cout = prix === null ? null : (grammes / 1000) * prix;
+    const p = paquetsNecessaires(grammes, ing.grammesParPaquet);
+    const paquet = p ? { taille: ing.grammesParPaquet, ...p } : null;
+    const coutAchat = prix === null ? null : ((paquet?.grammesAchetes ?? grammes) / 1000) * prix;
+    parRayon.get(rayonDe(ing)).push({ ingredientId, nom: ing.nom, grammes, cout, paquet, coutAchat });
   }
 
   const rayons = ordre.map((rayon) => ({
@@ -43,14 +51,15 @@ export function listeDeCourses(plats, creneaux, index, ordreRayons) {
   // 3. Coût total (même calcul que le budget).
   const toutes = [...totaux].map(([ingredientId, grammes]) => ({ ingredientId, grammes }));
   const { cout, sansPrix } = coutLignes(toutes, index);
-  return { rayons, cout, sansPrix };
+  const coutAchats = rayons.flatMap((r) => r.lignes).reduce((s, l) => s + (l.coutAchat ?? 0), 0);
+  return { rayons, cout, coutAchats, sansPrix };
 }
 
-/** Coût des lignes pas encore cochées (ce qu'il reste à acheter). */
+/** Coût en caisse des lignes pas encore cochées (ce qu'il reste à acheter, en paquets entiers). */
 export function coutRestant(liste, coches) {
   let total = 0;
   for (const r of liste.rayons) {
-    for (const l of r.lignes) if (!coches.has(l.ingredientId) && l.cout !== null) total += l.cout;
+    for (const l of r.lignes) if (!coches.has(l.ingredientId) && l.coutAchat !== null) total += l.coutAchat;
   }
   return total;
 }

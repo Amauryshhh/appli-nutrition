@@ -22,6 +22,7 @@ const LIBELLES = {
   fibres: 'fibres',
   sucres: 'sucres',
   prixKg: 'prix au kg',
+  grammesParPaquet: 'taille du paquet',
 };
 
 /**
@@ -74,6 +75,9 @@ export function validerIngredient(ing) {
   }
   for (const n of [...NUTRIMENTS_OBLIGATOIRES, ...NUTRIMENTS_OPTIONNELS, 'prixKg']) {
     if (typeof ing[n] === 'number' && ing[n] < 0) erreurs.push(`Valeur négative : ${LIBELLES[n]}.`);
+  }
+  if (typeof ing.grammesParPaquet === 'number' && ing.grammesParPaquet <= 0) {
+    erreurs.push('La taille du paquet doit être positive (ou vide).');
   }
   if (ing.kcal > 900) erreurs.push('Plus de 900 kcal pour 100 g, c\'est impossible.');
   const totalMacros = (ing.proteines ?? 0) + (ing.glucides ?? 0) + (ing.lipides ?? 0);

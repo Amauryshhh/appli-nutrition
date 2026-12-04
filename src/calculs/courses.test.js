@@ -51,7 +51,7 @@ describe('liste de courses', () => {
     expect(coutRestant(liste, new Set())).toBeCloseTo(7.1);
   });
   it('plan vide → liste vide', () => {
-    expect(listeDeCourses({}, creneaux, index)).toEqual({ rayons: [], cout: 0, sansPrix: [] });
+    expect(listeDeCourses({}, creneaux, index)).toEqual({ rayons: [], cout: 0, coutAchats: 0, sansPrix: [] });
   });
 });
 

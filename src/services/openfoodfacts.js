@@ -2,7 +2,7 @@
 import { produitVersIngredient } from '../calculs/openfoodfacts.js';
 
 // On ne demande que les champs utiles : réponse plus légère et plus rapide.
-const CHAMPS = 'product_name,product_name_fr,generic_name,generic_name_fr,brands,nutriments';
+const CHAMPS = 'product_name,product_name_fr,generic_name,generic_name_fr,brands,nutriments,quantity,product_quantity,product_quantity_unit';
 const DELAI_MAX_MS = 10000;
 
 /**
