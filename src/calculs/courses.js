@@ -5,22 +5,15 @@
 // additionner les plats suffit donc à compter les 2 portions.
 import { platRempli } from './planning.js';
 import { coutLignes } from './budget.js';
-
-// Rayons = catégories des ingrédients, dans l'ordre d'affichage.
-export const RAYONS = [
-  ['proteine', 'Protéines'],
-  ['feculent', 'Féculents'],
-  ['legume', 'Légumes'],
-  ['sauce', 'Sauces et assaisonnements'],
-  ['autre', 'Autres'],
-];
+import { rayonDe, ordonnerRayons, nomDuRayon } from './rayons.js';
 
 /**
- * Liste de courses : { rayons: [{ categorie, titre, lignes }], cout, sansPrix }.
+ * Liste de courses : { rayons: [{ rayon, titre, lignes }], cout, sansPrix }.
+ * Les rayons du magasin suivent l'ordre choisi dans les paramètres (ordreRayons).
  * Une ligne = { ingredientId, nom, grammes (total de la semaine), cout (€ ou null) }.
  * Seuls les créneaux (jours de cuisine) comptent ; les ingrédients supprimés sont ignorés.
  */
-export function listeDeCourses(plats, creneaux, index) {
+export function listeDeCourses(plats, creneaux, index, ordreRayons) {
   // 1. Additionner les grammes de chaque ingrédient sur tous les plats.
   const totaux = new Map(); // ingredientId → grammes
   for (const c of creneaux) {
@@ -33,18 +26,18 @@ export function listeDeCourses(plats, creneaux, index) {
   }
 
   // 2. Construire les lignes (avec leur coût) et les ranger par rayon.
-  const parRayon = new Map(RAYONS.map(([c]) => [c, []]));
+  const ordre = ordonnerRayons(ordreRayons);
+  const parRayon = new Map(ordre.map((c) => [c, []]));
   for (const [ingredientId, grammes] of totaux) {
     const ing = index.get(ingredientId);
     const cout = typeof ing.prixKg === 'number' ? (grammes / 1000) * ing.prixKg : null;
-    const rayon = parRayon.has(ing.categorie) ? ing.categorie : 'autre';
-    parRayon.get(rayon).push({ ingredientId, nom: ing.nom, grammes, cout });
+    parRayon.get(rayonDe(ing)).push({ ingredientId, nom: ing.nom, grammes, cout });
   }
 
-  const rayons = RAYONS.map(([categorie, titre]) => ({
-    categorie,
-    titre,
-    lignes: parRayon.get(categorie).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
+  const rayons = ordre.map((rayon) => ({
+    rayon,
+    titre: nomDuRayon(rayon),
+    lignes: parRayon.get(rayon).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
   })).filter((r) => r.lignes.length > 0);
 
   // 3. Coût total (même calcul que le budget).
