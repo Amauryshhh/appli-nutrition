@@ -87,7 +87,11 @@ function jauges(mange, objectifs) {
   </div>`;
 }
 
-/** Une case de la grille pour un type de repas (vide, prévu, validé ou sauté). */
+/**
+ * Une case de la grille pour un type de repas (vide, prévu, validé ou sauté).
+ * Toutes les cases ont la même hauteur et ne montrent que le type et les kcal :
+ * le détail (plat, aliments) est dans la feuille qui s'ouvre au toucher.
+ */
 function caseRepas(type, libelle, duType) {
   if (!duType.length) {
     return `<button type="button" class="case-repas vide" data-type="${type}" aria-label="Ajouter : ${libelle}">
@@ -100,11 +104,9 @@ function caseRepas(type, libelle, duType) {
   const kcal = valides.length ? totalJour(valides).kcal : prevus.reduce((s, r) => s + totalRepas(r).kcal, 0);
   const tousSautes = !valides.length && !prevus.length;
   const etat = prevus.length ? 'prevu' : tousSautes ? 'saute' : 'valide';
-  return `<button type="button" class="case-repas ${etat}" data-type="${type}">
+  return `<button type="button" class="case-repas ${etat}" data-type="${type}" aria-label="${libelle}${etat === 'prevu' ? ', à valider' : ''}">
     <span class="libelle">${libelle}</span>
     <strong class="kcal">${tousSautes ? 'Sauté' : `${nombre(kcal)} <small>kcal</small>`}</strong>
-    <span class="noms">${echapper(duType.map(nomRepas).join(' · '))}</span>
-    ${prevus.length ? '<span class="pastille-valider">À valider</span>' : ''}
   </button>`;
 }
 
