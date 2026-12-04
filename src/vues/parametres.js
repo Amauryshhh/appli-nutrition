@@ -1,6 +1,7 @@
 import { chargerParametres, enregistrerParametres, reinitialiserParametres } from '../db.js';
 import { lireNombre, formaterNombre, html } from './outils.js';
 import { icone } from './icones.js';
+import { THEMES, themeChoisi, choisirTheme } from '../theme.js';
 import { JOURS } from '../calculs/planning.js';
 import { creerBlocSauvegarde } from './sauvegarde.js';
 import { deplacerRayon, nomDuRayon } from '../calculs/rayons.js';
@@ -36,6 +37,13 @@ export async function afficherParametres(conteneur) {
 
   const vue = html(`<section>
     <h1>Paramètres</h1>
+
+    <h2>Apparence</h2>
+    <div class="choix" id="theme">
+      ${THEMES.map(([code, nom]) => `<button type="button" data-theme="${code}" class="${code === themeChoisi() ? 'actif' : ''}">${nom}</button>`).join('')}
+    </div>
+
+    <h2>Calcul des objectifs</h2>
     <p class="note">Les glucides prennent les calories qui restent après les protéines et les lipides.</p>
     <form class="formulaire" autocomplete="off">
       ${LIGNES.map((l, i) =>
@@ -66,6 +74,14 @@ export async function afficherParametres(conteneur) {
   conteneur.append(vue);
 
   const statut = vue.querySelector('#statut');
+
+  // Apparence : appliquée tout de suite, gardée sur le téléphone.
+  vue.querySelector('#theme').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-theme]');
+    if (!b) return;
+    choisirTheme(b.dataset.theme);
+    vue.querySelectorAll('#theme button').forEach((x) => x.classList.toggle('actif', x === b));
+  });
 
   vue.querySelectorAll('input[data-index]').forEach((input) =>
     input.addEventListener('input', async () => {

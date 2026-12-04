@@ -7,6 +7,9 @@ import { afficherJour } from './vues/jour.js';
 import { afficherSemaine } from './vues/semaine.js';
 import { quitterVue } from './vues/outils.js';
 import { icone } from './vues/icones.js';
+import { appliquerTheme, themeChoisi } from './theme.js';
+
+appliquerTheme(themeChoisi());
 
 // Service worker (fourni par vite-plugin-pwa) : mode hors ligne + mises à jour automatiques.
 if ('serviceWorker' in navigator) registerSW({ immediate: true });

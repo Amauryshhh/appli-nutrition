@@ -28,8 +28,31 @@
   color: var(--texte);
   background: var(--fond);
 }
+/* Sombre : soit choisi dans les Paramètres (data-theme="sombre"), soit en automatique
+   quand l'iPhone est en mode sombre (et que « Clair » n'a pas été forcé). */
+:root[data-theme='sombre'] {
+  color-scheme: dark;
+    --vert: #3fbf98;
+    --vert-clair: #15332b;
+    --sur-vert: #06231b;
+    --fond: #000000;
+    --carte: #161616;
+    --texte: #f2f2f0;
+    --gris: #a3a39e;
+    --discret: #707070;
+    --bordure: #2a2a2a;
+    --piste: #2a2a2a;
+    --danger: #f2827a;
+    --danger-clair: #3a1715;
+    --attention: #f0b25a;
+    --attention-clair: #33260f;
+    --ecart: #c98a3a;
+}
+:root[data-theme='clair'] {
+  color-scheme: light;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='clair']) {
     --vert: #3fbf98;
     --vert-clair: #15332b;
     --sur-vert: #06231b;
