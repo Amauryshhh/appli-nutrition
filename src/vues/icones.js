@@ -9,6 +9,8 @@ const FORMES = {
   profil: '<circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/>',
   parametres: '<path d="M20 7h-9M14 17H4"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
   gauche: '<path d="m15 18-6-6 6-6"/>',
+  deroulant: '<path d="m6 9 6 6 6-6"/>',
+  recherche: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   droite: '<path d="m9 18 6-6-6-6"/>',
   valider: '<path d="M20 6 9 17l-5-5"/>',
   fermer: '<path d="M18 6 6 18M6 6l12 12"/>',

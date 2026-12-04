@@ -18,7 +18,7 @@ const NB_RESULTATS = 8; // résultats de recherche affichés au maximum
 export function creerEditeurAliments({ ingredients, aliments, surChangement = () => {} }) {
   const element = html(`<div class="editeur-aliments">
     <ul class="lignes-repas"></ul>
-    <input type="search" class="recherche" placeholder="Ajouter un ingrédient…" />
+    <label class="champ-recherche">${icone('recherche')}<input type="search" class="recherche" placeholder="Ajouter un ingrédient" aria-label="Ajouter un ingrédient" /></label>
     <ul class="liste resultats"></ul>
   </div>`);
   const ulLignes = element.querySelector('.lignes-repas');

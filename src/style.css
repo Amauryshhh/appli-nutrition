@@ -538,47 +538,50 @@ button:active {
 .deux-colonnes button {
   flex: 1 1 45%;
 }
+/* Lignes d'ingrédients : une ligne chacune (nom, grammes, kcal, ✕), regroupées dans une carte */
 .lignes-repas {
   list-style: none;
-  margin: 16px 0 10px;
+  margin: 0 0 12px;
   padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.lignes-repas li {
-  display: grid;
-  grid-template-columns: 1fr 72px auto 44px;
-  grid-template-areas:
-    'nom nom nom retirer'
-    'kcal grammes unite retirer';
-  align-items: center;
-  gap: 4px 8px;
   background: var(--carte);
   border: 1px solid var(--bordure);
   border-radius: var(--rayon);
-  padding: 10px 6px 10px 14px;
+}
+.lignes-repas:empty {
+  display: none;
+}
+.lignes-repas li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px auto 56px 40px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0 6px 14px;
+}
+.lignes-repas li + li {
+  border-top: 1px solid var(--bordure);
 }
 .lignes-repas .nom {
-  grid-area: nom;
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .lignes-repas .kcal-ligne {
-  grid-area: kcal;
+  text-align: right;
   color: var(--gris);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 .lignes-repas .grammes {
-  grid-area: grammes;
-  min-height: 44px;
-  padding: 8px;
+  min-height: 40px;
+  padding: 6px;
   text-align: center;
 }
 .lignes-repas .unite {
-  grid-area: unite;
+  color: var(--gris);
+  font-size: 0.9rem;
 }
 .retirer {
-  grid-area: retirer;
-  width: 44px;
+  width: 40px;
   height: 44px;
   border: none;
   background: none;
@@ -1763,4 +1766,179 @@ body.feuille-ouverte {
   border-radius: 12px;
   background: none;
   color: var(--vert);
+}
+
+/* ---- Ajouter / modifier un repas ---- */
+.entete-compo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 12px 0 14px -10px;
+}
+.retour-icone {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: var(--vert);
+  padding: 0;
+}
+.retour-icone .icone {
+  width: 26px;
+  height: 26px;
+}
+.entete-compo .surtitre {
+  margin: 0;
+}
+.titre-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--texte);
+}
+.titre-type .icone {
+  width: 20px;
+  height: 20px;
+  color: var(--discret);
+}
+.compo #mode {
+  margin-bottom: 14px;
+}
+.champ-recherche {
+  position: relative;
+  display: block;
+  margin: 0;
+}
+.champ-recherche .icone {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--discret);
+  pointer-events: none;
+}
+.champ-recherche .recherche {
+  padding-left: 38px;
+  margin: 0;
+}
+.editeur-aliments .resultats {
+  margin-top: 8px;
+}
+.cases-rapides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.case-rapide {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--carte);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--gris);
+}
+.valeur-rapide {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.case-rapide input {
+  width: 4.2ch; /* assez pour « 1250 » : l'unité reste collée au chiffre */
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--texte);
+}
+.case-rapide input:focus {
+  outline: none;
+  box-shadow: none;
+}
+.case-rapide:focus-within {
+  border-color: var(--vert);
+}
+/* Barre fixe au-dessus des onglets : total du repas, jauge du jour, Enregistrer */
+.barre-repas {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--hauteur-onglets) + env(safe-area-inset-bottom));
+  z-index: 9;
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--fond);
+  border-top: 1px solid var(--bordure);
+}
+.total-compo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.total-compo p {
+  margin: 0;
+}
+.total-compo strong {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.total-compo small {
+  color: var(--gris);
+}
+.reste-compo {
+  margin: -2px 0 0;
+  font-size: 0.85rem;
+  color: var(--gris);
+}
+.trop-compo {
+  color: var(--attention);
+  font-weight: 600;
+}
+.barre-repas .bouton {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.barre-repas .erreurs {
+  margin: 0;
+}
+.liens-compo {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+.liens-compo button {
+  min-height: 36px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--gris);
+}
+.liens-compo .danger {
+  color: var(--danger);
 }
