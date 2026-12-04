@@ -45,17 +45,18 @@ export async function afficherCourses(conteneur, semaine, retour) {
   const n = liste.sansPrix.length;
   const vue = html(`<section>
     <button type="button" class="retour">${icone('gauche')}Retour</button>
-    <h1>Courses · semaine du ${formatSemaine.format(versDate(semaine))}</h1>
-    ${plan.aValider ? '<p class="info">La semaine a été modifiée sans être revalidée : la liste suit quand même les plats actuels.</p>' : ''}
+    <p class="surtitre">Semaine du ${formatSemaine.format(versDate(semaine))}</p>
+    <h1 class="sous-surtitre">Courses</h1>
+    ${plan.aValider ? '<p class="info">Semaine modifiée, pas encore revalidée : la liste suit les plats actuels.</p>' : ''}
     ${nbLignes === 0
       ? '<p class="vide">Aucun plat prévu cette semaine : choisis ou génère tes plats dans l’onglet Semaine.</p>'
-      : `<div class="carte cout">
-          <strong>Coût des achats : ${formaterEuros(liste.coutAchats)}</strong><br>
-          ${restes >= 0.01 ? `<small>dont ≈ ${formaterEuros(restes)} de restes pour plus tard (paquets entamés)</small><br>` : ''}
-          Reste à acheter : ${formaterEuros(coutRestant(liste, coches))} · ${nbCoches}/${nbLignes} articles
-          ${n ? `<br><small>${n} ingrédient${n > 1 ? 's' : ''} sans prix au kg : coût sous-estimé.</small>` : ''}
+      : `<div class="carte resume">
+          <span class="libelle">Reste à acheter</span>
+          <p class="grand-chiffre"><strong>${formaterEuros(coutRestant(liste, coches))}</strong>
+            <span>· ${nbCoches} / ${nbLignes} articles</span></p>
+          <div class="barre grande"><div class="remplissage" style="width:${(nbCoches / nbLignes) * 100}%"></div></div>
+          <p class="note petit">Total ${formaterEuros(liste.coutAchats)}${restes >= 0.01 ? ` · dont ${formaterEuros(restes)} de restes` : ''}${n ? ` · ${n} sans prix` : ''}</p>
         </div>
-        <p class="note">Quantités pour les ${creneaux.length} plats de la semaine (2 portions chacun).</p>
         ${liste.rayons.map((r) => {
           // Les articles cochés descendent en bas de leur rayon.
           const lignes = [...r.lignes].sort((a, b) => coches.has(a.ingredientId) - coches.has(b.ingredientId));

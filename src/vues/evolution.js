@@ -66,9 +66,7 @@ export async function afficherEvolution(conteneur, retour) {
     ${blocBarres('kcal', 'Calories', 'kcal', objectifs?.kcal)}
     ${blocBarres('proteines', 'Protéines', 'g', objectifs?.proteines)}
 
-    <p class="note">Jours saisis : ${joursSaisis} / ${joursPossibles}. Seuls les repas validés comptent,
-      et un jour sans saisie est ignoré (pas compté comme 0). Barre verte : à ±10 % de l'objectif ;
-      pointillés : objectif actuel.</p>
+    <p class="note petit centre">${joursSaisis} / ${joursPossibles} jours saisis · vert : à ±10 % de l'objectif · pointillés : objectif</p>
   </section>`);
   conteneur.append(vue);
 
