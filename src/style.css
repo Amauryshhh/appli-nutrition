@@ -1486,3 +1486,280 @@ body.feuille-ouverte {
 .options-feuille button.actif strong {
   color: var(--vert);
 }
+
+/* ---- Écran Jour : semainier, jauges, grille des repas ---- */
+.jour > .surtitre {
+  margin-top: 16px;
+}
+.titre-jour-seul {
+  margin: 0 0 14px;
+  font-size: 1.7rem;
+}
+.semainier {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  margin: 0 -6px 14px;
+}
+.chevron {
+  flex: none;
+  width: 28px;
+  height: 60px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: var(--discret);
+  padding: 0;
+}
+.chevron .icone {
+  width: 18px;
+  height: 18px;
+}
+.jour-semainier {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 0;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: none;
+  color: var(--gris);
+  font: inherit;
+}
+.jour-semainier.choisi {
+  border-color: var(--vert);
+  background: var(--carte);
+}
+.jour-semainier .lettre {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--discret);
+}
+.jour-semainier .numero {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.jour-semainier.aujourdhui .numero {
+  color: var(--vert);
+  font-weight: 700;
+}
+.anneau-jour {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke-width: 4;
+}
+.anneau-jour .piste {
+  stroke: var(--piste);
+}
+.anneau-jour .arc {
+  stroke: var(--vert);
+  stroke-linecap: round;
+}
+.anneau-jour.etat-partiel .arc {
+  stroke: var(--macro-glucides);
+}
+.anneau-jour.etat-depasse .arc {
+  stroke: var(--attention);
+}
+
+.jauges {
+  display: grid;
+  gap: 14px;
+}
+.tete-jauges {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-weight: 600;
+}
+.tete-jauges small {
+  font-weight: 400;
+  color: var(--gris);
+}
+.jauge {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  row-gap: 6px;
+}
+.jauge .libelle {
+  font-size: 0.9rem;
+  color: var(--gris);
+}
+.jauge strong {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.jauge strong small {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--gris);
+}
+.jauge.trop strong {
+  color: var(--attention);
+}
+.jauge .barre {
+  grid-column: 1 / -1;
+}
+
+.grille-repas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+.case-repas {
+  position: relative;
+  min-height: 116px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--texte);
+  background: var(--carte);
+  border: 1.5px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+.case-repas .libelle {
+  font-size: 0.85rem;
+  color: var(--gris);
+}
+.case-repas .kcal {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.case-repas .kcal small {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--gris);
+}
+.case-repas .noms {
+  width: 100%;
+  font-size: 0.82rem;
+  color: var(--gris);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.case-repas.vide {
+  justify-content: space-between;
+}
+.rond-plus {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: var(--vert-clair);
+  color: var(--vert);
+}
+.case-repas.prevu {
+  border-style: dashed;
+  border-color: var(--vert);
+}
+.case-repas.prevu .kcal {
+  color: var(--discret);
+}
+.case-repas.saute .kcal {
+  font-size: 1.2rem;
+  color: var(--discret);
+}
+.pastille-valider {
+  margin-top: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  color: var(--vert);
+  background: var(--vert-clair);
+}
+
+/* Feuille d'un repas */
+.detail-repas {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--bordure);
+}
+.nom-detail {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+.nom-detail span {
+  flex: none;
+  font-weight: 600;
+}
+.macros-detail {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+.macros-detail span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--piste);
+  color: var(--gris);
+}
+.aliments-detail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--gris);
+}
+.aliments-detail li {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+.detail-repas .bouton {
+  width: 100%;
+  margin: 0;
+}
+.detail-repas .bouton.principal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.actions-secondaires {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.detail-repas.saute .nom-detail,
+.detail-repas.saute .macros-detail {
+  opacity: 0.55;
+}
+.ajouter-repas {
+  width: 100%;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  font-weight: 600;
+  border: 1.5px dashed var(--bordure);
+  border-radius: 12px;
+  background: none;
+  color: var(--vert);
+}

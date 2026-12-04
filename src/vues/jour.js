@@ -1,28 +1,33 @@
-import { repasDuJour, chargerObjectifs, changerStatut } from '../db.js';
-import {
-  TYPES_REPAS,
-  totalRepas,
-  totalJour,
-  progression,
-  dateLocale,
-  decalerJour,
-  versDate,
-} from '../calculs/journal.js';
+// Écran Jour : le semainier (un anneau par jour), les jauges de ce qu'il reste à manger,
+// puis les 4 repas en grille. Toucher un repas ouvre une feuille avec ses actions.
+import { repasEntre, chargerObjectifs, changerStatut } from '../db.js';
+import { TYPES_REPAS, totalRepas, totalJour, progression, dateLocale, decalerJour, versDate } from '../calculs/journal.js';
+import { lundiDeLaSemaine } from '../calculs/planning.js';
+import { semainier } from '../calculs/semainier.js';
 import { echapper, html } from './outils.js';
 import { icone } from './icones.js';
+import { ouvrirFeuille } from './feuille.js';
 import { ouvrirComposition } from './composer.js';
 
 // Jour affiché (gardé en mémoire quand on revient de l'écran de composition).
 let jourAffiche = null;
 
-const BARRES = [
+const JAUGES = [
   ['kcal', 'Calories', 'kcal'],
   ['proteines', 'Protéines', 'g'],
   ['glucides', 'Glucides', 'g'],
   ['lipides', 'Lipides', 'g'],
 ];
+const LETTRES = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 const formatDate = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const nombre = (n) => Math.round(n).toLocaleString('fr-FR');
+
+/** « Jeudi 4 décembre », avec une majuscule. */
+function dateLongue(date) {
+  const texte = formatDate.format(versDate(date));
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
 
 function titreDuJour(date) {
   const aujourdhui = dateLocale();
@@ -32,141 +37,174 @@ function titreDuJour(date) {
   return dateLongue(date);
 }
 
-/** Description courte d'un repas : « Riz (100 g), Poulet (150 g) » ou le nom de la saisie rapide. */
-function description(repas) {
-  if (repas.saisieRapide) return repas.saisieRapide.nom || 'Saisie rapide';
-  return repas.aliments.map((a) => `${a.nom} (${Math.round(a.grammes)} g)`).join(', ');
-}
-
-const STATUTS = { prevu: 'prévu', saute: 'sauté' };
-
-const nombre = (n) => Math.round(n).toLocaleString('fr-FR');
-
-/** « jeudi 4 décembre », avec une majuscule. */
-function dateLongue(date) {
-  const texte = formatDate.format(versDate(date));
-  return texte.charAt(0).toUpperCase() + texte.slice(1);
-}
-
-/** Largeur d'une barre (0 à 100 %) et classe « trop » si l'objectif est dépassé de plus de 5 %. */
-function barre(mange, objectif, grande = false) {
-  const trop = mange > objectif * 1.05 ? ' trop' : '';
-  return `<div class="barre${grande ? ' grande' : ''}"><div class="remplissage${trop}"
-    style="width:${progression(mange, objectif) * 100}%"></div></div>`;
+/** Nom court d'un repas : son nom, sinon ses aliments (« Riz, Poulet »). */
+function nomRepas(r) {
+  if (r.nom) return r.nom;
+  if (r.saisieRapide) return r.saisieRapide.nom || 'Saisie rapide';
+  return r.aliments.map((a) => a.nom).join(', ');
 }
 
 /**
- * Carte du haut : ce qu'il reste à manger en kcal (le chiffre le plus utile pour composer
- * les repas non planifiés), puis une mini-barre par macro avec « mangé / objectif » et le reste.
+ * Petit anneau d'un jour. Même astuce que l'anneau du Profil : un trait pointillé
+ * « longueur visible, reste caché » dessine un arc proportionnel à `part`.
  */
-function resume(mange, objectifs) {
-  const resteKcal = objectifs.kcal - mange.kcal;
-  const macros = BARRES.slice(1).map(([cle, libelle, unite]) => {
-    const reste = objectifs[cle] - mange[cle];
-    return `<div class="macro">
-      <span class="libelle">${libelle}</span>
-      ${barre(mange[cle], objectifs[cle])}
-      <span class="valeur">${nombre(mange[cle])} <small>/ ${nombre(objectifs[cle])} ${unite}</small></span>
-      <small class="${reste < 0 ? 'depasse' : ''}">${reste < 0 ? `${nombre(-reste)} ${unite} en trop` : `reste ${nombre(reste)} ${unite}`}</small>
-    </div>`;
-  }).join('');
-  return `<div class="carte resume">
-    <span class="libelle">${resteKcal < 0 ? 'Objectif dépassé' : 'Reste à manger'}</span>
-    <p class="grand-chiffre"><strong class="${resteKcal < 0 ? 'depasse' : ''}">${nombre(Math.abs(resteKcal))}</strong>
-      kcal${resteKcal < 0 ? ' en trop' : ''} <span>· ${nombre(mange.kcal)} / ${nombre(objectifs.kcal)}</span></p>
-    ${barre(mange.kcal, objectifs.kcal, true)}
-    <div class="macros-jour">${macros}</div>
+function anneauJour({ etat, part }) {
+  const tour = 2 * Math.PI * 15;
+  return `<svg viewBox="0 0 36 36" class="anneau-jour etat-${etat}" aria-hidden="true">
+    <circle class="piste" cx="18" cy="18" r="15" />
+    ${part > 0 ? `<circle class="arc" cx="18" cy="18" r="15" transform="rotate(-90 18 18)"
+      stroke-dasharray="${(part * tour).toFixed(1)} ${tour.toFixed(1)}" />` : ''}
+  </svg>`;
+}
+
+const ETATS = { vide: 'rien de validé', partiel: 'en cours', atteint: 'objectif atteint', depasse: 'objectif dépassé' };
+
+function bandeSemaine(jours, date) {
+  const aujourdhui = dateLocale();
+  return `<div class="semainier">
+    <button type="button" class="chevron" data-semaine="-7" aria-label="Semaine précédente">${icone('gauche')}</button>
+    ${jours.map((j, i) => `<button type="button" class="jour-semainier${j.date === date ? ' choisi' : ''}${j.date === aujourdhui ? ' aujourdhui' : ''}"
+        data-date="${j.date}" aria-label="${dateLongue(j.date)}, ${ETATS[j.etat]}">
+        <span class="lettre">${LETTRES[i]}</span>${anneauJour(j)}<span class="numero">${Number(j.date.slice(8))}</span>
+      </button>`).join('')}
+    <button type="button" class="chevron" data-semaine="7" aria-label="Semaine suivante">${icone('droite')}</button>
+  </div>`;
+}
+
+/** Jauges : ce qu'il reste à manger, en gros à droite de chaque barre ; « +6 g » si dépassé. */
+function jauges(mange, objectifs) {
+  return `<div class="carte jauges">
+    <div class="tete-jauges"><span>Il te reste</span><small>${nombre(mange.kcal)} / ${nombre(objectifs.kcal)} kcal</small></div>
+    ${JAUGES.map(([cle, libelle, unite]) => {
+      const reste = objectifs[cle] - mange[cle];
+      const trop = reste < 0;
+      return `<div class="jauge${trop ? ' trop' : ''}">
+        <span class="libelle">${libelle}</span>
+        <strong>${trop ? '+' : ''}${nombre(Math.abs(reste))} <small>${unite}</small></strong>
+        <div class="barre grande"><div class="remplissage${trop ? ' trop' : ''}" style="width:${progression(mange[cle], objectifs[cle]) * 100}%"></div></div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+/** Une case de la grille pour un type de repas (vide, prévu, validé ou sauté). */
+function caseRepas(type, libelle, duType) {
+  if (!duType.length) {
+    return `<button type="button" class="case-repas vide" data-type="${type}" aria-label="Ajouter : ${libelle}">
+      <span class="libelle">${libelle}</span><span class="rond-plus">${icone('plus')}</span>
+    </button>`;
+  }
+  const valides = duType.filter((r) => r.statut === 'valide');
+  const prevus = duType.filter((r) => r.statut === 'prevu');
+  // Les kcal affichées : celles des repas validés, sinon celles prévues (en grisé).
+  const kcal = valides.length ? totalJour(valides).kcal : prevus.reduce((s, r) => s + totalRepas(r).kcal, 0);
+  const tousSautes = !valides.length && !prevus.length;
+  const etat = prevus.length ? 'prevu' : tousSautes ? 'saute' : 'valide';
+  return `<button type="button" class="case-repas ${etat}" data-type="${type}">
+    <span class="libelle">${libelle}</span>
+    <strong class="kcal">${tousSautes ? 'Sauté' : `${nombre(kcal)} <small>kcal</small>`}</strong>
+    <span class="noms">${echapper(duType.map(nomRepas).join(' · '))}</span>
+    ${prevus.length ? '<span class="pastille-valider">À valider</span>' : ''}
+  </button>`;
+}
+
+/** Détail d'un repas dans la feuille : macros, aliments, boutons selon son statut. */
+function detailRepas(r, avecNom) {
+  const t = totalRepas(r);
+  const actions = {
+    prevu: `<button type="button" class="bouton principal" data-statut="valide" data-id="${r.id}">${icone('valider')} Valider</button>
+      <div class="actions-secondaires">
+        <button type="button" class="bouton" data-modifier="${r.id}">Modifier</button>
+        <button type="button" class="bouton" data-statut="saute" data-id="${r.id}">Sauté</button>
+      </div>`,
+    valide: `<button type="button" class="bouton" data-modifier="${r.id}">Modifier</button>`,
+    saute: `<button type="button" class="bouton" data-statut="prevu" data-id="${r.id}">Annuler « sauté »</button>`,
+  }[r.statut];
+  return `<div class="detail-repas ${r.statut}">
+    <p class="nom-detail"><strong>${avecNom ? echapper(nomRepas(r)) : ''}</strong><span>${nombre(t.kcal)} kcal</span></p>
+    <p class="macros-detail"><span>P ${nombre(t.proteines)} g</span><span>G ${nombre(t.glucides)} g</span><span>L ${nombre(t.lipides)} g</span></p>
+    ${r.aliments?.length ? `<ul class="aliments-detail">${r.aliments.map((a) => `<li><span>${echapper(a.nom)}</span><span>${Math.round(a.grammes)} g</span></li>`).join('')}</ul>` : ''}
+    ${actions ?? ''}
   </div>`;
 }
 
 export async function afficherJour(conteneur) {
   jourAffiche ??= dateLocale();
   const date = jourAffiche;
-  const [repas, objectifs] = await Promise.all([repasDuJour(date), chargerObjectifs()]);
+  const lundi = lundiDeLaSemaine(date);
+  const [repasSemaine, objectifs] = await Promise.all([repasEntre(lundi, decalerJour(lundi, 6)), chargerObjectifs()]);
+  const repas = repasSemaine.filter((r) => r.date === date);
   const mange = totalJour(repas);
+  const titre = titreDuJour(date);
 
-  const vue = html(`<section>
-    <div class="entete-jour">
-      <button type="button" class="fleche" data-decalage="-1" aria-label="Jour précédent">${icone('gauche')}</button>
-      <div class="titre-jour">
-        ${titreDuJour(date) === dateLongue(date) ? '' : `<p class="surtitre">${dateLongue(date)}</p>`}
-        <h1>${titreDuJour(date)}</h1>
-      </div>
-      <button type="button" class="fleche" data-decalage="1" aria-label="Jour suivant">${icone('droite')}</button>
-    </div>
+  const vue = html(`<section class="jour">
+    ${titre === dateLongue(date) ? '' : `<p class="surtitre">${dateLongue(date)}</p>`}
+    <h1 class="titre-jour-seul">${titre}</h1>
+    ${bandeSemaine(semainier(date, repasSemaine, objectifs?.kcal), date)}
     ${date === dateLocale() ? '' : `<button type="button" class="lien-aujourdhui">Revenir à aujourd'hui</button>`}
 
-    ${objectifs ? resume(mange, objectifs) : `<div class="carte"><p class="vide">Remplis ton profil (onglet Profil) pour voir tes objectifs.</p></div>`}
+    ${objectifs ? jauges(mange, objectifs) : `<div class="carte"><p class="vide">Remplis ton profil (onglet Profil) pour voir tes objectifs.</p></div>`}
 
-    ${TYPES_REPAS.map(([type, libelle]) => {
-      const duType = repas.filter((r) => r.typeRepas === type);
-      const kcalType = totalJour(duType).kcal;
-      return `<div class="groupe-repas">
-        <div class="titre-groupe">
-          <h2>${libelle}</h2>
-          <span>${kcalType ? `${Math.round(kcalType)} kcal` : ''}</span>
-          <button type="button" class="ajouter" data-type="${type}" aria-label="Ajouter : ${libelle}">${icone('plus')}</button>
-        </div>
-        <ul class="liste repas">
-          ${duType.map((r) => `<li data-id="${r.id}" class="${r.statut !== 'valide' ? 'non-valide' : ''}">
-            <div class="infos">
-              <strong>${echapper(r.nom || description(r))}</strong>
-              ${r.nom ? `<span>${echapper(description(r))}</span>` : ''}
-              ${STATUTS[r.statut] ? `<span class="badge">${STATUTS[r.statut]}</span>` : ''}
-              ${r.statut === 'prevu' ? `<div class="actions-repas">
-                <button type="button" data-statut="valide">${icone('valider')} Valider</button>
-                <button type="button" data-statut="saute">Sauté</button></div>` : ''}
-              ${r.statut === 'saute' ? `<div class="actions-repas">
-                <button type="button" data-statut="prevu">Annuler « sauté »</button></div>` : ''}
-            </div>
-            <span class="kcal-repas">${Math.round(totalRepas(r).kcal)} kcal</span>
-          </li>`).join('')}
-        </ul>
-      </div>`;
-    }).join('')}
+    <div class="grille-repas">
+      ${TYPES_REPAS.map(([type, libelle]) => caseRepas(type, libelle, repas.filter((r) => r.typeRepas === type))).join('')}
+    </div>
   </section>`);
   conteneur.append(vue);
 
-  const redessiner = () => {
+  // Redessine l'écran ; on garde la position dans la page (sauf si on change de jour).
+  const redessiner = async (garderPosition = true) => {
+    const y = garderPosition ? window.scrollY : 0;
     conteneur.innerHTML = '';
-    window.scrollTo(0, 0);
-    afficherJour(conteneur);
+    await afficherJour(conteneur);
+    window.scrollTo(0, y);
   };
+  const changerJour = (nouveau) => {
+    jourAffiche = nouveau;
+    redessiner(false);
+  };
+  const composer = (options) => ouvrirComposition(conteneur, options, () => redessiner(false));
 
-  // Historique : jour précédent / suivant
-  vue.querySelectorAll('.fleche').forEach((b) =>
-    b.addEventListener('click', () => {
-      jourAffiche = decalerJour(jourAffiche, Number(b.dataset.decalage));
-      redessiner();
-    }),
-  );
-  vue.querySelector('.lien-aujourdhui')?.addEventListener('click', () => {
-    jourAffiche = dateLocale();
-    redessiner();
+  vue.querySelector('.semainier').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.semaine) changerJour(decalerJour(date, Number(b.dataset.semaine)));
+    else if (b.dataset.date && b.dataset.date !== date) changerJour(b.dataset.date);
+  });
+  vue.querySelector('.lien-aujourdhui')?.addEventListener('click', () => changerJour(dateLocale()));
+
+  vue.querySelector('.grille-repas').addEventListener('click', (e) => {
+    const b = e.target.closest('.case-repas');
+    if (!b) return;
+    const type = b.dataset.type;
+    const duType = repas.filter((r) => r.typeRepas === type);
+    if (!duType.length) composer({ date, typeRepas: type });
+    else feuilleRepas(type, duType);
   });
 
-  // Nouveau repas d'un type donné
-  vue.querySelectorAll('.ajouter').forEach((b) =>
-    b.addEventListener('click', () =>
-      ouvrirComposition(conteneur, { date, typeRepas: b.dataset.type }, redessiner),
-    ),
-  );
-
-  // Toucher un repas : le modifier. Toucher un bouton Valider / Sauté : changer son statut.
-  vue.querySelectorAll('.repas li[data-id]').forEach((li) =>
-    li.addEventListener('click', async (e) => {
-      const id = Number(li.dataset.id);
-      const bouton = e.target.closest('button[data-statut]');
-      if (bouton) {
-        await changerStatut(id, bouton.dataset.statut);
-        // On garde la position dans la page : on redessine sans remonter en haut.
-        const y = window.scrollY;
-        conteneur.innerHTML = '';
-        await afficherJour(conteneur);
-        window.scrollTo(0, y);
-        return;
+  // Feuille d'un type de repas : chaque repas avec ses actions, et « Ajouter » en bas.
+  function feuilleRepas(type, duType) {
+    const libelle = TYPES_REPAS.find(([t]) => t === type)[1];
+    const { element, fermer } = ouvrirFeuille({
+      titre: duType.length === 1 ? `${libelle} · ${echapper(nomRepas(duType[0]))}` : libelle,
+      focus: false,
+      fermerTexte: 'Fermer',
+      contenu: `${duType.map((r) => detailRepas(r, duType.length > 1)).join('')}
+        <button type="button" class="ajouter-repas" data-ajouter>${icone('plus')} Ajouter</button>`,
+    });
+    element.querySelector('.contenu-feuille').addEventListener('click', async (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.statut) {
+        await changerStatut(Number(b.dataset.id), b.dataset.statut);
+        fermer();
+        redessiner();
+      } else if (b.dataset.modifier) {
+        fermer();
+        composer({ id: Number(b.dataset.modifier) });
+      } else if (b.hasAttribute('data-ajouter')) {
+        fermer();
+        composer({ date, typeRepas: type });
       }
-      ouvrirComposition(conteneur, { id }, redessiner);
-    }),
-  );
+    });
+  }
 }

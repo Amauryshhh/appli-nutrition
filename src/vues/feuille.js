@@ -11,9 +11,10 @@ import { html } from './outils.js';
  *   Sans valider, il n'y a pas de bouton Enregistrer (choix qui s'applique au toucher).
  * - focus : mettre tout de suite le curseur dans le champ (ouvre le clavier). Faux pour la
  *   pesée, qui se règle d'abord avec les boutons − / +.
+ * - fermerTexte : texte du bouton du bas (« Annuler » par défaut, « Fermer » pour une feuille sans saisie).
  * Renvoie { element, fermer } pour brancher ses propres écouteurs sur le contenu.
  */
-export function ouvrirFeuille({ titre, contenu, valider, focus = true }) {
+export function ouvrirFeuille({ titre, contenu, valider, focus = true, fermerTexte = 'Annuler' }) {
   const voile = html(`<div class="voile">
     <div class="feuille" role="dialog" aria-modal="true" aria-label="${titre}">
       <div class="poignee"></div>
@@ -21,7 +22,7 @@ export function ouvrirFeuille({ titre, contenu, valider, focus = true }) {
       <div class="contenu-feuille">${contenu}</div>
       <p class="erreur-feuille" hidden></p>
       ${valider ? '<button type="button" class="bouton principal" data-action="valider">Enregistrer</button>' : ''}
-      <button type="button" class="annuler-feuille" data-action="annuler">Annuler</button>
+      <button type="button" class="annuler-feuille" data-action="annuler">${fermerTexte}</button>
     </div>
   </div>`);
   document.body.append(voile);
