@@ -824,50 +824,143 @@ textarea {
 /* ---- Semaine ---- */
 .plat {
   display: grid;
-  gap: 6px;
+  gap: 8px;
+}
+.plat[role='button'] {
+  cursor: pointer;
 }
 .titre-plat {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.titre-plat h2 {
+.titre-plat h2,
+.vide-plat h2 {
   margin: 0;
-  color: var(--texte);
 }
-.titre-plat span,
+.verrou {
+  color: var(--vert);
+  font-size: 0.9rem;
+}
 .detail-plat {
   font-size: 0.9rem;
   color: var(--gris);
 }
 .nom-plat {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
-.plat .bouton.choisir {
-  margin-top: 6px;
+/* Chiffres clés du plat en petites pastilles grises */
+.pastilles-plat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pastilles-plat span {
+  font-size: 0.78rem;
+  padding: 3px 7px;
+  white-space: nowrap;
+  border-radius: 10px;
+  background: var(--piste);
+  color: var(--gris);
+}
+/* Pastilles à gauche, petits boutons icônes à droite, sur la même ligne si la place suffit */
+.bas-plat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.plat h2 {
+  margin: 0;
 }
 .actions-plat {
   display: flex;
-  gap: 8px;
-  margin-top: 6px;
+  margin-left: auto;
+  gap: 4px;
 }
 .actions-plat button {
-  flex: 1;
-  font: inherit;
-  min-height: 48px;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
   border-radius: 12px;
   border: 1px solid var(--bordure);
   background: var(--carte);
-  color: var(--texte);
-}
-.actions-plat .cadenas {
-  flex: 0 0 56px;
-  font-size: 1.3rem;
+  color: var(--gris);
 }
 .actions-plat .cadenas.actif {
   background: var(--vert-clair);
   border-color: var(--vert);
+  color: var(--vert);
+}
+/* Créneau vide : carte en pointillés */
+.vide-plat {
+  background: transparent;
+  border-style: dashed;
+  text-align: center;
+  justify-items: center;
+}
+.actions-vide {
+  display: flex;
+  gap: 8px;
+}
+.actions-vide button {
+  font: inherit;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--gris);
+}
+.actions-vide .choisir {
+  background: var(--vert-clair);
+  color: var(--vert);
+}
+/* Jauge de budget */
+.budget {
+  display: grid;
+  gap: 8px;
+}
+.ligne-budget {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.ligne-budget small,
+.budget .discret {
+  color: var(--gris);
+}
+.budget > small {
+  font-size: 0.85rem;
+}
+.budget .depasse {
+  color: var(--attention);
+  font-weight: 500;
+}
+.cout-depasse {
+  border-color: var(--bordure);
+}
+.etat-valide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--vert);
+  font-weight: 500;
+  margin: 20px 0 0;
+}
+.centre {
+  text-align: center;
 }
 
 /* Boutons Valider / Sauté sous un repas prévu */
@@ -913,9 +1006,7 @@ textarea {
 .cout small {
   color: var(--gris);
 }
-.cout-depasse {
-  border-color: var(--danger);
-}
+
 
 /* ---- Liste de courses ---- */
 #courses {
@@ -1071,6 +1162,18 @@ textarea {
   border-radius: 0;
 }
 .liste li + li,
-.article + .article {
+.courses li + li {
   border-top: 1px solid var(--bordure);
+}
+
+.note.petit {
+  font-size: 0.8rem;
+  margin: 10px 0 0;
+}
+/* Titre d'écran précédé d'un petit sur-titre (« Semaine du 30 nov. » au-dessus de « Courses ») */
+.surtitre + .sous-surtitre {
+  margin-top: 0;
+}
+.retour + .surtitre {
+  margin-top: 16px;
 }
