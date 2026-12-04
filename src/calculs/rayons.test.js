@@ -14,6 +14,8 @@ describe('rayon automatique', () => {
     [{ nom: 'Yaourt nature', categorie: 'autre' }, 'cremerie'],
     [{ nom: 'Vinaigre balsamique', categorie: 'sauce' }, 'epicerie_salee'], // « vin » ≠ « vinaigre »
     [{ nom: 'Jus d’orange', categorie: 'autre' }, 'boissons'],
+    [{ nom: 'Sauce tomate', categorie: 'sauce' }, 'epicerie_salee'], // pas au rayon légumes
+    [{ nom: 'Tomate cerise', categorie: 'legume' }, 'fruits_legumes'],
     [{ nom: 'Truc inconnu', categorie: 'autre' }, 'autre'],
   ];
   it.each(cas)('%o → %s', (ing, attendu) => {

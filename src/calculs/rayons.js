@@ -27,7 +27,9 @@ const REGLES = [
   ['epicerie_sucree', ['chocolat', 'confiture', 'miel', 'sucre', 'biscuit', 'biscuits', 'cereales', 'muesli',
     'flocons', 'compote', 'gateau', 'pate a tartiner']],
   ['boissons', ['jus', 'soda', 'boisson', 'eau', 'biere', 'vin', 'cafe', 'the', 'sirop']],
-  ['epicerie_salee', ['thon', 'sardine', 'sardines', 'conserve', 'boite']],
+  // Avant les fruits et légumes : « Sauce tomate » est en épicerie, pas au rayon légumes.
+  ['epicerie_salee', ['thon', 'sardine', 'sardines', 'conserve', 'boite', 'sauce', 'coulis', 'concentre',
+    'ketchup', 'pesto', 'puree de tomate']],
   ['fruits_legumes', ['pomme', 'pommes', 'banane', 'bananes', 'orange', 'oranges', 'poire', 'poires', 'fraise',
     'fraises', 'kiwi', 'raisin', 'clementine', 'clementines', 'mangue', 'ananas', 'citron', 'abricot', 'peche',
     'avocat', 'fruit', 'fruits', 'tomate', 'tomates']],
