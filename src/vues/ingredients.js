@@ -18,6 +18,7 @@ import { nettoyerCodeBarres } from '../calculs/openfoodfacts.js';
 import { lireNombre, formaterNombre, echapper, html } from './outils.js';
 import { ouvrirScan } from './scan.js';
 import { RAYONS, rayonAutomatique, nomDuRayon } from '../calculs/rayons.js';
+import { formaterEuros } from '../calculs/budget.js';
 import { basculeIngredientsRecettes, brancherBascule } from './recettes.js';
 
 const FILTRES = [['tous', 'Tous'], ['favoris', '★ Favoris'], ...CATEGORIES, ['exclus', 'Exclus']];
@@ -212,6 +213,11 @@ export async function ouvrirFiche(conteneur, id, { initial = {}, message = '' } 
         <label for="prixKg">Prix au kg (€) <small>(facultatif)</small></label>
         <input id="prixKg" name="prixKg" type="text" inputmode="decimal" value="${formaterNombre(ing.prixKg)}" />
       </div>
+      <div class="ligne">
+        <label for="grammesParPaquet">Taille d'un paquet (g) <small>(facultatif)</small></label>
+        <input id="grammesParPaquet" name="grammesParPaquet" type="text" inputmode="decimal" value="${formaterNombre(ing.grammesParPaquet)}" />
+      </div>
+      <p class="note" id="prix-paquet"></p>
 
       <label for="codeBarres">Code-barres <small>(facultatif)</small></label>
       <input id="codeBarres" name="codeBarres" type="text" inputmode="numeric" value="${echapper(ing.codeBarres)}" />
@@ -238,6 +244,7 @@ export async function ouvrirFiche(conteneur, id, { initial = {}, message = '' } 
     const resultat = { ...ing, nom: form.nom.value.trim() };
     for (const [cle] of CHAMPS) resultat[cle] = lireNombre(form[cle].value);
     resultat.prixKg = lireNombre(form.prixKg.value);
+    resultat.grammesParPaquet = lireNombre(form.grammesParPaquet.value);
     resultat.codeBarres = nettoyerCodeBarres(form.codeBarres.value) || undefined;
     resultat.rayon = form.rayon.value || undefined; // vide = rayon automatique
     if (!nouveau) resultat.exclu = vue.querySelector('#exclu').checked;
@@ -251,6 +258,19 @@ export async function ouvrirFiche(conteneur, id, { initial = {}, message = '' } 
   };
   majRayonAuto();
   form.nom.addEventListener('input', majRayonAuto);
+
+  // « soit 1,10 € le paquet » : prix au kg × taille du paquet ÷ 1000.
+  const majPrixPaquet = () => {
+    const prix = lireNombre(form.prixKg.value);
+    const taille = lireNombre(form.grammesParPaquet.value);
+    let texte = 'Sans taille de paquet, la liste de courses reste en grammes.';
+    if (taille > 0) texte = `La liste de courses comptera des paquets entiers de ${formaterNombre(taille)} g.`;
+    if (taille > 0 && prix > 0) texte = `Soit ${formaterEuros((prix * taille) / 1000)} le paquet de ${formaterNombre(taille)} g.`;
+    vue.querySelector('#prix-paquet').textContent = texte;
+  };
+  majPrixPaquet();
+  form.prixKg.addEventListener('input', majPrixPaquet);
+  form.grammesParPaquet.addEventListener('input', majPrixPaquet);
 
   // Avertissement de cohérence des kcal, mis à jour pendant la saisie (non bloquant).
   form.addEventListener('input', () => {
