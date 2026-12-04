@@ -6,6 +6,7 @@ import { afficherIngredients } from './vues/ingredients.js';
 import { afficherJour } from './vues/jour.js';
 import { afficherSemaine } from './vues/semaine.js';
 import { quitterVue } from './vues/outils.js';
+import { icone } from './vues/icones.js';
 
 // Service worker (fourni par vite-plugin-pwa) : mode hors ligne + mises à jour automatiques.
 if ('serviceWorker' in navigator) registerSW({ immediate: true });
@@ -29,5 +30,7 @@ function ouvrir(nom) {
   vues[nom](conteneur);
 }
 
+// Chaque onglet reçoit son icône au-dessus du libellé (même nom que l'onglet).
+boutons.forEach((b) => b.insertAdjacentHTML('afterbegin', icone(b.dataset.onglet)));
 boutons.forEach((b) => b.addEventListener('click', () => ouvrir(b.dataset.onglet)));
 ouvrir('jour');

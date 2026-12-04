@@ -16,12 +16,13 @@ import {
 } from '../calculs/ingredients.js';
 import { nettoyerCodeBarres } from '../calculs/openfoodfacts.js';
 import { lireNombre, formaterNombre, echapper, html } from './outils.js';
+import { icone } from './icones.js';
 import { ouvrirScan } from './scan.js';
 import { RAYONS, rayonAutomatique, nomDuRayon } from '../calculs/rayons.js';
 import { formaterEuros } from '../calculs/budget.js';
 import { basculeIngredientsRecettes, brancherBascule } from './recettes.js';
 
-const FILTRES = [['tous', 'Tous'], ['favoris', '★ Favoris'], ...CATEGORIES, ['exclus', 'Exclus']];
+const FILTRES = [['tous', 'Tous'], ['favoris', 'Favoris'], ...CATEGORIES, ['exclus', 'Exclus']];
 
 // Champs numériques du formulaire : [clé, libellé, obligatoire ?]
 const CHAMPS = [
@@ -55,8 +56,8 @@ export async function afficherIngredients(conteneur) {
       <p class="note">Source : ${SOURCE_CIQUAL}.</p>
     </div>
     <div class="actions-flottantes">
-      <button type="button" class="bouton-flottant secondaire" id="scanner">Scanner</button>
-      <button type="button" class="bouton-flottant" id="ajouter">+ Ajouter</button>
+      <button type="button" class="bouton-flottant secondaire" id="scanner">${icone('scanner')} Scanner</button>
+      <button type="button" class="bouton-flottant" id="ajouter">${icone('plus')} Ajouter</button>
     </div>
   </section>`);
   conteneur.append(vue);
@@ -85,7 +86,7 @@ export async function afficherIngredients(conteneur) {
           .map((a, i) => `<li data-index="${i}">
             <div class="infos"><strong>${echapper(a.nom)}</strong>
             <span>${formaterNombre(a.kcal ?? '?')} kcal · ${formaterNombre(a.proteines ?? '?')} g prot. · ${echapper(a.groupe)}</span></div>
-            <span class="plus">+</span></li>`)
+            <span class="plus">${icone('plus')}</span></li>`)
           .join('')
       : '<li class="vide">Aucun aliment CIQUAL trouvé.</li>';
   }
@@ -106,7 +107,7 @@ export async function afficherIngredients(conteneur) {
             <strong>${echapper(ing.nom)}</strong>
             <span>${formaterNombre(ing.kcal)} kcal · ${formaterNombre(ing.proteines)} g prot. / 100 g</span>
           </div>
-          <button type="button" class="etoile ${ing.favori ? 'actif' : ''}" aria-label="Favori">${ing.favori ? '★' : '☆'}</button>
+          <button type="button" class="etoile ${ing.favori ? 'actif' : ''}" aria-label="Favori">${icone('etoile')}</button>
         </li>`,
       )
       .join('');
@@ -182,7 +183,7 @@ export async function ouvrirFiche(conteneur, id, { initial = {}, message = '' } 
   window.scrollTo(0, 0);
 
   const vue = html(`<section>
-    <button type="button" class="retour">← Retour</button>
+    <button type="button" class="retour">${icone('gauche')}Retour</button>
     <h1>${titre}</h1>
     ${message ? `<p class="info">${echapper(message)}</p>` : ''}
     <form class="formulaire" autocomplete="off" novalidate>

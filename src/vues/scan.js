@@ -2,6 +2,7 @@ import { trouverParCodeBarres } from '../db.js';
 import { codeBarresValide, nettoyerCodeBarres } from '../calculs/openfoodfacts.js';
 import { rechercherProduit } from '../services/openfoodfacts.js';
 import { html, echapper, surDepart, quitterVue } from './outils.js';
+import { icone } from './icones.js';
 import { ouvrirFiche, afficherIngredients } from './ingredients.js';
 
 /**
@@ -13,7 +14,7 @@ export async function ouvrirScan(conteneur) {
   window.scrollTo(0, 0);
 
   const vue = html(`<section>
-    <button type="button" class="retour">← Retour</button>
+    <button type="button" class="retour">${icone('gauche')}Retour</button>
     <h1>Scanner</h1>
     <div class="camera">
       <!-- playsinline + muted : indispensables sur iPhone, sinon la vidéo s'ouvre en plein écran ou ne démarre pas -->

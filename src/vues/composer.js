@@ -16,6 +16,7 @@ import {
   validerRepas,
 } from '../calculs/journal.js';
 import { lireNombre, formaterNombre, echapper, html, formaterReste, formaterTotal } from './outils.js';
+import { icone } from './icones.js';
 import { creerEditeurAliments } from './editeur-aliments.js';
 
 /**
@@ -48,7 +49,7 @@ export async function ouvrirComposition(conteneur, options, retour) {
   window.scrollTo(0, 0);
 
   const vue = html(`<section>
-    <button type="button" class="retour">← Retour</button>
+    <button type="button" class="retour">${icone('gauche')}Retour</button>
     <h1>${nouveau ? 'Nouveau repas' : repas.statut === 'prevu' ? 'Repas prévu' : 'Modifier le repas'}</h1>
     ${repas.statut === 'prevu' ? '<p class="note">Ajuste les quantités si besoin, puis valide : il comptera alors dans ta journée.</p>' : ''}
 
@@ -62,7 +63,7 @@ export async function ouvrirComposition(conteneur, options, retour) {
     </label>
 
     <div id="mode-ingredients">
-      <button type="button" class="bouton" id="depuis-recette">📖 Depuis une recette</button>
+      <button type="button" class="bouton" id="depuis-recette">${icone('livre')} Depuis une recette</button>
       <ul class="liste resultats" id="liste-recettes" hidden></ul>
     </div>
 
@@ -83,7 +84,7 @@ export async function ouvrirComposition(conteneur, options, retour) {
     </div>
 
     <ul class="erreurs" id="erreurs" hidden></ul>
-    <button type="button" class="bouton principal" id="enregistrer">${repas.statut === 'prevu' ? '✓ Valider ce repas' : 'Enregistrer'}</button>
+    <button type="button" class="bouton principal" id="enregistrer">${repas.statut === 'prevu' ? `${icone('valider')} Valider ce repas` : 'Enregistrer'}</button>
     ${repas.statut === 'prevu' ? '<button type="button" class="bouton" id="enregistrer-prevu">Enregistrer sans valider</button>' : ''}
     ${nouveau ? '' : '<button type="button" class="bouton danger" id="supprimer">Supprimer ce repas</button>'}
   </section>`);
@@ -137,7 +138,7 @@ export async function ouvrirComposition(conteneur, options, retour) {
         return `<li data-id="${r.id}">
           <div class="infos"><strong>${echapper(r.nom)}</strong>
           <span>1 portion : ${Math.round(portion.kcal)} kcal · ${Math.round(portion.proteines)} g prot.</span></div>
-          <span class="plus">+</span></li>`;
+          <span class="plus">${icone('plus')}</span></li>`;
       })
       .join('');
   }

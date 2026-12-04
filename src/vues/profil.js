@@ -3,6 +3,7 @@ import { dateLocale, versDate } from '../calculs/journal.js';
 import { afficherEvolution } from './evolution.js';
 import { calculerObjectifs } from '../calculs/objectifs.js';
 import { lireNombre, formaterNombre, html } from './outils.js';
+import { icone } from './icones.js';
 
 const NIVEAUX = [
   ['sedentaire', 'Sédentaire (peu ou pas de sport)'],
@@ -49,7 +50,7 @@ export async function afficherProfil(conteneur) {
       <p class="note" id="statut-pesee">${derniere
         ? `Dernière pesée : ${formaterNombre(derniere.poidsKg)} kg le ${formatDate.format(versDate(derniere.date))} · ${pesees.length} pesée${pesees.length > 1 ? 's' : ''}`
         : 'Pas encore de pesée : pèse-toi le matin, à jeun, pour comparer d’un jour à l’autre.'}</p>
-      <button type="button" class="bouton" id="evolution">📈 Mon évolution</button>
+      <button type="button" class="bouton" id="evolution">${icone('evolution')} Mon évolution</button>
     </div>
     <form class="formulaire" autocomplete="off">
       <label>Sexe</label>

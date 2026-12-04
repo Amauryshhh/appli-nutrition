@@ -15,6 +15,7 @@ import {
 import { TYPES_REPAS, alimentDepuisIngredient, totalRepas } from '../calculs/journal.js';
 import { normaliserTexte } from '../calculs/ingredients.js';
 import { lireNombre, formaterNombre, echapper, html, formaterTotal } from './outils.js';
+import { icone } from './icones.js';
 import { creerEditeurAliments } from './editeur-aliments.js';
 import { afficherIngredients } from './ingredients.js';
 
@@ -56,7 +57,7 @@ export async function afficherRecettes(conteneur) {
     <input type="search" class="recherche" placeholder="Rechercher…" value="${echapper(etat.recherche)}" />
     <ul class="liste" id="mes-recettes"></ul>
     <div class="actions-flottantes">
-      <button type="button" class="bouton-flottant" id="ajouter">+ Nouvelle recette</button>
+      <button type="button" class="bouton-flottant" id="ajouter">${icone('plus')} Nouvelle recette</button>
     </div>
   </section>`);
   conteneur.append(vue);
@@ -85,7 +86,7 @@ export async function afficherRecettes(conteneur) {
             <strong>${echapper(r.nom)}</strong>
             <span>${LIBELLE_TYPE[r.typeRepas] ?? ''} · ${r.portions} portion${r.portions > 1 ? 's' : ''}</span>
             <span>${Math.round(portion.kcal)} kcal · ${Math.round(portion.proteines)} g prot. / portion</span>
-            ${manquants ? `<span class="depasse">⚠ ${manquants} ingrédient${manquants > 1 ? 's' : ''} supprimé${manquants > 1 ? 's' : ''}</span>` : ''}
+            ${manquants ? `<span class="depasse">${icone('alerte')} ${manquants} ingrédient${manquants > 1 ? 's' : ''} supprimé${manquants > 1 ? 's' : ''}</span>` : ''}
           </div>
         </li>`;
       })
@@ -127,7 +128,7 @@ export async function ouvrirRecette(conteneur, id) {
   window.scrollTo(0, 0);
 
   const vue = html(`<section>
-    <button type="button" class="retour">← Retour</button>
+    <button type="button" class="retour">${icone('gauche')}Retour</button>
     <h1>${nouveau ? 'Nouvelle recette' : 'Modifier la recette'}</h1>
     ${manquants ? `<p class="info">${manquants} ingrédient${manquants > 1 ? 's' : ''} de cette recette n'existe${manquants > 1 ? 'nt' : ''} plus dans ta base : retiré${manquants > 1 ? 's' : ''} de la recette. Enregistre pour confirmer.</p>` : ''}
     <div class="formulaire">

@@ -7,6 +7,7 @@ import { textePaquets } from '../calculs/paquets.js';
 import { formaterEuros } from '../calculs/budget.js';
 import { versDate } from '../calculs/journal.js';
 import { echapper, html } from './outils.js';
+import { icone } from './icones.js';
 
 const formatSemaine = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
 
@@ -43,7 +44,7 @@ export async function afficherCourses(conteneur, semaine, retour) {
 
   const n = liste.sansPrix.length;
   const vue = html(`<section>
-    <button type="button" class="retour">← Retour</button>
+    <button type="button" class="retour">${icone('gauche')}Retour</button>
     <h1>Courses · semaine du ${formatSemaine.format(versDate(semaine))}</h1>
     ${plan.aValider ? '<p class="info">La semaine a été modifiée sans être revalidée : la liste suit quand même les plats actuels.</p>' : ''}
     ${nbLignes === 0

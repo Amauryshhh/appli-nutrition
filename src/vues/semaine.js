@@ -21,6 +21,7 @@ import {
 import { indexerIngredients, trierRecettes, totalRecette, parPortion } from '../calculs/recettes.js';
 import { alimentDepuisIngredient, totalRepas, validerRepas, decalerJour, versDate } from '../calculs/journal.js';
 import { echapper, html, formaterTotal } from './outils.js';
+import { icone } from './icones.js';
 import { creerEditeurAliments } from './editeur-aliments.js';
 import { afficherCourses } from './courses.js';
 
@@ -74,17 +75,17 @@ export async function afficherSemaine(conteneur) {
 
   const vue = html(`<section>
     <div class="entete-jour">
-      <button type="button" class="fleche" data-decalage="-7" aria-label="Semaine précédente">‹</button>
+      <button type="button" class="fleche" data-decalage="-7" aria-label="Semaine précédente">${icone('gauche')}</button>
       <h1>Semaine du ${formatSemaine.format(versDate(semaine))}</h1>
-      <button type="button" class="fleche" data-decalage="7" aria-label="Semaine suivante">›</button>
+      <button type="button" class="fleche" data-decalage="7" aria-label="Semaine suivante">${icone('droite')}</button>
     </div>
     ${semaine === semaineCourante() ? '' : '<button type="button" class="lien-aujourdhui">Revenir à cette semaine</button>'}
     <p class="note">Chaque plat cuisiné fait ${PORTIONS_PAR_PLAT} portions : le dîner et le déjeuner du lendemain.
       ${cible ? `Cible par repas : ≈ ${Math.round(cible.kcal)} kcal · ${Math.round(cible.proteines)} g prot.` : ''}</p>
 
     <div class="generation">
-      ${vides.length ? '<button type="button" class="bouton principal" id="generer">✨ Générer ma semaine</button>' : ''}
-      ${remplacables.length ? '<button type="button" class="bouton" id="regenerer">Tout régénérer (sauf 🔒)</button>' : ''}
+      ${vides.length ? `<button type="button" class="bouton principal" id="generer">${icone('magie')} Générer ma semaine</button>` : ''}
+      ${remplacables.length ? '<button type="button" class="bouton" id="regenerer">Tout régénérer (sauf verrouillés)</button>' : ''}
     </div>
     <div id="message-generation"></div>
     ${ligneCout}
@@ -96,7 +97,7 @@ export async function afficherSemaine(conteneur) {
         return `<div class="carte plat" data-jour="${c.jour}">${entete}
           <div class="actions-plat">
             <button type="button" class="choisir">+ Choisir</button>
-            <button type="button" class="proposer">✨ Proposer</button>
+            <button type="button" class="proposer">${icone('magie')} Proposer</button>
           </div></div>`;
       }
       const repas = parPortion(totalRecette(plat, index).total, PORTIONS_PAR_PLAT);
@@ -107,13 +108,13 @@ export async function afficherSemaine(conteneur) {
         <div class="actions-plat">
           <button type="button" class="modifier">Modifier</button>
           ${plat.verrouille ? '' : '<button type="button" class="proposer">Autre</button>'}
-          <button type="button" class="cadenas ${plat.verrouille ? 'actif' : ''}" aria-label="Verrouiller">${plat.verrouille ? '🔒' : '🔓'}</button>
+          <button type="button" class="cadenas ${plat.verrouille ? 'actif' : ''}" aria-label="Verrouiller">${icone(plat.verrouille ? 'cadenas' : 'ouvert')}</button>
           <button type="button" class="retirer-plat">Retirer</button>
         </div>
       </div>`;
     }).join('')}
     <div id="validation"></div>
-    ${auMoinsUnPlatRempli ? '<button type="button" class="bouton" id="courses">🛒 Liste de courses</button>' : ''}
+    ${auMoinsUnPlatRempli ? `<button type="button" class="bouton" id="courses">${icone('panier')} Liste de courses</button>` : ''}
   </section>`);
   conteneur.append(vue);
 
@@ -185,7 +186,7 @@ export async function afficherSemaine(conteneur) {
     await enregistrerPlan(plan);
     const morceaux = [];
     if (r.remplis.length && mode !== 'creneau') {
-      morceaux.push(`${r.remplis.length} plat${r.remplis.length > 1 ? 's' : ''} proposé${r.remplis.length > 1 ? 's' : ''}. Modifie, verrouille 🔒 ou relance, puis valide la semaine.`);
+      morceaux.push(`${r.remplis.length} plat${r.remplis.length > 1 ? 's' : ''} proposé${r.remplis.length > 1 ? 's' : ''}. Modifie, verrouille ou relance, puis valide la semaine.`);
     }
     if (r.impossibles.length) {
       morceaux.push(`Impossible de remplir : ${r.impossibles.map((j) => `${JOURS[j].toLowerCase()} soir`).join(', ')}. `
@@ -263,7 +264,7 @@ async function ouvrirPlat(conteneur, semaine, creneau, retour) {
   window.scrollTo(0, 0);
 
   const vue = html(`<section>
-    <button type="button" class="retour">← Retour</button>
+    <button type="button" class="retour">${icone('gauche')}Retour</button>
     <h1>${JOURS[creneau.jour]} soir</h1>
     <p class="note">${sousTitre(creneau)} · ${PORTIONS_PAR_PLAT} portions</p>
     <div class="formulaire">
@@ -271,7 +272,7 @@ async function ouvrirPlat(conteneur, semaine, creneau, retour) {
       <input id="nom" type="text" value="${echapper(plat.nom)}" placeholder="ex. Poulet curry riz" />
     </div>
 
-    <button type="button" class="bouton" id="depuis-recette">📖 Choisir une recette</button>
+    <button type="button" class="bouton" id="depuis-recette">${icone('livre')} Choisir une recette</button>
     <ul class="liste resultats" id="liste-recettes" hidden></ul>
 
     <h2>Ingrédients (${PORTIONS_PAR_PLAT} portions)</h2>
@@ -310,7 +311,7 @@ async function ouvrirPlat(conteneur, semaine, creneau, retour) {
             const portion = parPortion(totalRecette(r, index).total, r.portions);
             return `<li data-id="${r.id}"><div class="infos"><strong>${echapper(r.nom)}</strong>
               <span>1 portion : ${Math.round(portion.kcal)} kcal · ${Math.round(portion.proteines)} g prot.</span></div>
-              <span class="plus">+</span></li>`;
+              <span class="plus">${icone('plus')}</span></li>`;
           })
           .join('')
       : '<li class="vide">Aucune recette : crée-en dans Ingrédients → Recettes, ou compose le plat ci-dessous.</li>';

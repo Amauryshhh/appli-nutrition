@@ -1,5 +1,6 @@
 import { chargerParametres, enregistrerParametres, reinitialiserParametres } from '../db.js';
 import { lireNombre, formaterNombre, html } from './outils.js';
+import { icone } from './icones.js';
 import { JOURS } from '../calculs/planning.js';
 import { creerBlocSauvegarde } from './sauvegarde.js';
 import { deplacerRayon, nomDuRayon } from '../calculs/rayons.js';
@@ -105,8 +106,8 @@ export async function afficherParametres(conteneur) {
     const n = params.ordreRayons.length;
     ulRayons.innerHTML = params.ordreRayons
       .map((code, i) => `<li><span class="nom-rayon">${nomDuRayon(code)}</span>
-        <button type="button" data-code="${code}" data-sens="-1" aria-label="Monter" ${i === 0 ? 'disabled' : ''}>↑</button>
-        <button type="button" data-code="${code}" data-sens="1" aria-label="Descendre" ${i === n - 1 ? 'disabled' : ''}>↓</button></li>`)
+        <button type="button" data-code="${code}" data-sens="-1" aria-label="Monter" ${i === 0 ? 'disabled' : ''}>${icone('haut')}</button>
+        <button type="button" data-code="${code}" data-sens="1" aria-label="Descendre" ${i === n - 1 ? 'disabled' : ''}>${icone('bas')}</button></li>`)
       .join('');
   };
   dessinerRayons();

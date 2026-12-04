@@ -11,6 +11,7 @@ import {
 } from '../calculs/historique.js';
 import { graphiquePoids, graphiqueBarres } from './graphiques.js';
 import { formaterNombre, html } from './outils.js';
+import { icone } from './icones.js';
 
 const PERIODES = [4, 12, 26]; // en semaines
 let periode = 12; // gardée entre deux ouvertures
@@ -48,7 +49,7 @@ export async function afficherEvolution(conteneur, retour) {
   };
 
   const vue = html(`<section>
-    <button type="button" class="retour">← Retour</button>
+    <button type="button" class="retour">${icone('gauche')}Retour</button>
     <h1>Mon évolution</h1>
     <div class="choix periodes">
       ${PERIODES.map((n) => `<button type="button" data-semaines="${n}" class="${n === periode ? 'actif' : ''}">${n} sem.</button>`).join('')}

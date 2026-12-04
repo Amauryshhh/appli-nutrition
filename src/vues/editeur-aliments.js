@@ -3,6 +3,7 @@
 import { filtrerIngredients, macrosPourQuantite } from '../calculs/ingredients.js';
 import { alimentDepuisIngredient } from '../calculs/journal.js';
 import { lireNombre, formaterNombre, echapper, html } from './outils.js';
+import { icone } from './icones.js';
 
 const GRAMMES_PAR_DEFAUT = 100;
 const NB_RESULTATS = 8; // résultats de recherche affichés au maximum
@@ -41,7 +42,7 @@ export function creerEditeurAliments({ ingredients, aliments, surChangement = ()
           <input type="text" inputmode="decimal" class="grammes" value="${formaterNombre(a.grammes)}" aria-label="Grammes" />
           <span class="unite">g</span>
           <span class="kcal-ligne"></span>
-          <button type="button" class="retirer" aria-label="Retirer">✕</button>
+          <button type="button" class="retirer" aria-label="Retirer">${icone('fermer')}</button>
         </li>`,
       )
       .join('');
@@ -76,7 +77,7 @@ export function creerEditeurAliments({ ingredients, aliments, surChangement = ()
           .map((ing) => `<li data-id="${ing.id}">
             <div class="infos"><strong>${echapper(ing.nom)}</strong>
             <span>${formaterNombre(ing.kcal)} kcal / 100 g</span></div>
-            <span class="plus">+</span></li>`)
+            <span class="plus">${icone('plus')}</span></li>`)
           .join('')
       : '<li class="vide">Aucun ingrédient trouvé.</li>';
   }

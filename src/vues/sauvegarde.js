@@ -2,6 +2,7 @@
 import { exporterTout, importerTout, versionBase } from '../db.js';
 import { verifierSauvegarde, resumeSauvegarde, nomFichier, depuisDerniereSauvegarde } from '../calculs/sauvegarde.js';
 import { echapper, html } from './outils.js';
+import { icone } from './icones.js';
 
 // Date du dernier export, gardée dans le navigateur (hors de la base : un import ne l'efface pas).
 const CLE_DERNIER_EXPORT = 'dernierExport';
@@ -19,8 +20,8 @@ export function creerBlocSauvegarde() {
     <p class="note">Tes données ne sont que sur ce téléphone : si l'appli est supprimée, elles sont perdues.
       Exporte-les de temps en temps dans Fichiers (ou iCloud Drive).</p>
     <p class="note" id="dernier-export"></p>
-    <button type="button" class="bouton principal" id="exporter">📤 Exporter mes données</button>
-    <button type="button" class="bouton" id="importer">📥 Importer une sauvegarde</button>
+    <button type="button" class="bouton principal" id="exporter">${icone('exporter')} Exporter mes données</button>
+    <button type="button" class="bouton" id="importer">${icone('importer')} Importer une sauvegarde</button>
     <input type="file" id="fichier" accept=".json,application/json" hidden />
     <div id="import"></div>
   </div>`);
