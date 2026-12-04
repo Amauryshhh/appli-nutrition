@@ -3,6 +3,7 @@ import { chargerPlan, chargerParametres, listerIngredients, chargerCoches, enreg
 import { creneauxDeLaSemaine } from '../calculs/planning.js';
 import { indexerIngredients } from '../calculs/recettes.js';
 import { listeDeCourses, coutRestant, formaterQuantite } from '../calculs/courses.js';
+import { textePaquets } from '../calculs/paquets.js';
 import { formaterEuros } from '../calculs/budget.js';
 import { versDate } from '../calculs/journal.js';
 import { echapper, html } from './outils.js';
@@ -22,14 +23,23 @@ export async function afficherCourses(conteneur, semaine, retour) {
   const nbCoches = liste.rayons.reduce((n, r) => n + r.lignes.filter((l) => coches.has(l.ingredientId)).length, 0);
 
   // Une ligne = une grosse case à cocher (tout le bandeau est cliquable).
+  // Avec une taille de paquet : « 2 paquets » à droite, et sous le nom
+  // « de 500 g · besoin 820 g · 180 g en plus ». Le prix affiché est celui payé en caisse.
   const ligne = (l) => {
     const coche = coches.has(l.ingredientId);
+    const p = l.paquet;
+    const quantite = p ? textePaquets(p.paquets) : formaterQuantite(l.grammes);
+    const detail = p
+      ? `de ${formaterQuantite(p.taille)} · besoin ${formaterQuantite(l.grammes)}${p.reste >= 1 ? ` · ${formaterQuantite(p.reste)} en plus` : ''}`
+      : '';
     return `<li><label class="article ${coche ? 'coche' : ''}">
       <input type="checkbox" data-id="${l.ingredientId}" ${coche ? 'checked' : ''} />
-      <span class="nom-article">${echapper(l.nom)}</span>
-      <span class="qte-article">${formaterQuantite(l.grammes)}${l.cout !== null ? ` · ${formaterEuros(l.cout)}` : ''}</span>
+      <span class="nom-article">${echapper(l.nom)}${detail ? `<small class="detail-article">${detail}</small>` : ''}</span>
+      <span class="qte-article">${quantite}${l.coutAchat !== null ? ` · ${formaterEuros(l.coutAchat)}` : ''}</span>
     </label></li>`;
   };
+  // Restes = ce qui est payé mais pas mangé cette semaine (paquets entamés).
+  const restes = liste.coutAchats - liste.cout;
 
   const n = liste.sansPrix.length;
   const vue = html(`<section>
@@ -39,7 +49,8 @@ export async function afficherCourses(conteneur, semaine, retour) {
     ${nbLignes === 0
       ? '<p class="vide">Aucun plat prévu cette semaine : choisis ou génère tes plats dans l’onglet Semaine.</p>'
       : `<div class="carte cout">
-          <strong>Coût estimé : ${formaterEuros(liste.cout)}</strong><br>
+          <strong>Coût des achats : ${formaterEuros(liste.coutAchats)}</strong><br>
+          ${restes >= 0.01 ? `<small>dont ≈ ${formaterEuros(restes)} de restes pour plus tard (paquets entamés)</small><br>` : ''}
           Reste à acheter : ${formaterEuros(coutRestant(liste, coches))} · ${nbCoches}/${nbLignes} articles
           ${n ? `<br><small>${n} ingrédient${n > 1 ? 's' : ''} sans prix au kg : coût sous-estimé.</small>` : ''}
         </div>

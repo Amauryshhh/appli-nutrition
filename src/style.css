@@ -780,3 +780,9 @@ textarea {
 .ordre-rayons button:disabled {
   opacity: 0.3;
 }
+/* détail sous le nom d'un article vendu en paquets */
+.detail-article {
+  display: block;
+  font-weight: 400;
+  color: var(--gris);
+}
