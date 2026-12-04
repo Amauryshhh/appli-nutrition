@@ -19,6 +19,10 @@
   --attention: #b26a00;
   --attention-clair: #fdf3e1;
   --ecart: #d8902c; /* barres hors objectif dans les graphiques */
+  --segment-actif: #ffffff; /* option choisie d'un contrôle segmenté */
+  --macro-proteines: #0f6e56; /* couleurs de l'anneau du Profil */
+  --macro-glucides: #5dcaa5;
+  --macro-lipides: #ba7517;
   --rayon: 14px;
   --hauteur-onglets: 60px;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
@@ -47,6 +51,10 @@
     --attention: #f0b25a;
     --attention-clair: #33260f;
     --ecart: #c98a3a;
+    --segment-actif: #3a3a3a;
+    --macro-proteines: #3fbf98;
+    --macro-glucides: #9fe1cb;
+    --macro-lipides: #ef9f27;
 }
 :root[data-theme='clair'] {
   color-scheme: light;
@@ -68,6 +76,10 @@
     --attention: #f0b25a;
     --attention-clair: #33260f;
     --ecart: #c98a3a;
+    --segment-actif: #3a3a3a;
+    --macro-proteines: #3fbf98;
+    --macro-glucides: #9fe1cb;
+    --macro-lipides: #ef9f27;
   }
 }
 
@@ -276,7 +288,7 @@ textarea:focus {
   color: var(--gris);
 }
 .choix:not(.choix-multi):not(.jours) button.actif {
-  background: var(--carte);
+  background: var(--segment-actif);
   color: var(--texte);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
@@ -1199,4 +1211,272 @@ textarea {
 }
 .retour + .surtitre {
   margin-top: 16px;
+}
+
+/* ---- Profil : anneau des objectifs + grille de cases ---- */
+.carte-anneau {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.anneau {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  flex: none;
+}
+.anneau svg {
+  width: 100%;
+  height: 100%;
+}
+.anneau circle {
+  fill: none;
+  stroke-width: 13;
+}
+.arc-proteines { stroke: var(--macro-proteines); }
+.arc-glucides { stroke: var(--macro-glucides); }
+.arc-lipides { stroke: var(--macro-lipides); }
+.centre-anneau {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.centre-anneau strong {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.centre-anneau span,
+.legende-anneau li {
+  font-size: 0.8rem;
+  color: var(--gris);
+}
+.legende-anneau {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.legende-anneau li::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.leg-proteines::before { background: var(--macro-proteines); }
+.leg-glucides::before { background: var(--macro-glucides); }
+.leg-lipides::before { background: var(--macro-lipides); }
+.legende-anneau strong {
+  font-size: 1rem;
+  color: var(--texte);
+  margin-right: 2px;
+}
+.profil > .choix {
+  margin: 4px 0 12px;
+}
+.profil > .choix button {
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+.cases-profil {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.case-profil {
+  font: inherit;
+  text-align: left;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 84px;
+  padding: 12px 14px;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--carte);
+  color: var(--texte);
+}
+.case-profil .libelle {
+  font-size: 0.8rem;
+  color: var(--gris);
+}
+.case-profil strong {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.case-profil strong small {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--gris);
+}
+.case-profil.a-remplir strong {
+  font-size: 1rem;
+  color: var(--attention);
+}
+.case-profil.principale {
+  border-color: var(--vert);
+}
+.detail-case {
+  font-size: 0.78rem;
+  color: var(--gris);
+}
+.principale .detail-case {
+  color: var(--vert);
+  font-weight: 500;
+}
+.mini-courbe {
+  width: 100%;
+  height: 26px;
+  margin: 4px 0 2px;
+}
+.mini-courbe polyline {
+  fill: none;
+  stroke: var(--vert);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---- Feuille qui monte du bas (vues/feuille.js) ---- */
+.voile {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  background: rgb(0 0 0 / 0);
+  transition: background-color 0.25s;
+}
+.voile.ouvert {
+  background: rgb(0 0 0 / 0.4);
+}
+.feuille {
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--carte);
+  border-radius: 20px 20px 0 0;
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  transition: transform 0.25s ease-out;
+}
+.voile.ouvert .feuille {
+  transform: none;
+}
+.poignee {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bordure);
+  margin: 0 auto 12px;
+}
+.feuille h3 {
+  margin: 0 0 16px;
+  text-align: center;
+  font-size: 1.05rem;
+}
+.feuille .bouton {
+  margin-top: 16px;
+}
+.annuler-feuille {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  font: inherit;
+  font-weight: 500;
+  border: none;
+  background: none;
+  color: var(--gris);
+}
+.erreur-feuille {
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+body.feuille-ouverte {
+  overflow: hidden;
+}
+/* Pesée : − [ 75,0 kg ] + */
+.reglage-poids {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.reglage-poids .pas {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 28px;
+  border: 1px solid var(--bordure);
+  background: var(--fond);
+  color: var(--texte);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.reglage-poids label,
+.champ-feuille {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  color: var(--gris);
+}
+.reglage-poids input,
+.champ-feuille input {
+  width: 5ch;
+  min-height: 0;
+  padding: 4px 0;
+  border: none;
+  border-bottom: 2px solid var(--bordure);
+  border-radius: 0;
+  background: none;
+  text-align: center;
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--texte);
+}
+.reglage-poids input:focus,
+.champ-feuille input:focus {
+  box-shadow: none;
+  border-bottom-color: var(--vert);
+}
+/* Liste de choix (activité, sexe) */
+.options-feuille {
+  display: grid;
+  gap: 8px;
+}
+.options-feuille button {
+  font: inherit;
+  text-align: left;
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  background: var(--carte);
+  color: var(--texte);
+}
+.options-feuille button small {
+  color: var(--gris);
+  font-size: 0.85rem;
+}
+.options-feuille button.actif {
+  border-color: var(--vert);
+  background: var(--vert-clair);
+}
+.options-feuille button.actif strong {
+  color: var(--vert);
 }
